@@ -26,8 +26,12 @@ const faqs = [
     a: "Go to Profile and tap Edit profile to update your phone, address or emergency contact. Keeping these current really helps the kitchen team.",
   },
   {
+    q: "How do I message the kitchen team?",
+    a: "Open the Messages tab and write to us - it's there on the website and in the phone app. Your message reaches the kitchen's coordinators, who share one inbox, so whoever is on can reply. If it's urgent on the day of a shift, ring us instead.",
+  },
+  {
     q: "Why am I not getting reminders?",
-    a: "Make sure notifications are switched on for the app in your phone's Settings. If they're on and you're still not hearing from us, get in touch.",
+    a: "We send a reminder the day before each shift - as a notification if you use the phone app, otherwise by email. For notifications, make sure they're switched on for the app in your phone's Settings; for email, check your spam folder. Still not hearing from us? Get in touch.",
   },
   {
     q: "How do I delete my account?",

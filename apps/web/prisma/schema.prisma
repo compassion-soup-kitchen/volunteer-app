@@ -21,29 +21,33 @@ enum UserStatus {
 }
 
 model User {
-  id             String     @id @default(cuid())
-  name           String?
+  id                      String     @id @default(cuid())
+  name                    String?
   /// Null only for an offline volunteer staff added without one (see
   /// `isOffline`). Everyone who signs in has an address.
-  email          String?    @unique
-  emailVerified  DateTime?
-  image          String?
-  password       String?
-  role           Role       @default(PUBLIC)
-  status         UserStatus @default(ACTIVE)
-  archivedAt     DateTime?
-  archivedReason String?
-  archivedById   String?
+  email                   String?    @unique
+  emailVerified           DateTime?
+  image                   String?
+  password                String?
+  role                    Role       @default(PUBLIC)
+  status                  UserStatus @default(ACTIVE)
+  archivedAt              DateTime?
+  archivedReason          String?
+  archivedById            String?
   /// Someone who volunteers without using the app. Staff keep their record,
   /// roster them and mark their attendance; they have no password and cannot
   /// sign in. Cleared if they later claim the account.
-  isOffline      Boolean    @default(false)
+  isOffline               Boolean    @default(false)
   /// Bumped to sign out every existing session: web JWTs and mobile bearer
   /// tokens carry the value they were minted with and stop working once it
   /// moves on. Raised by a password change or reset and by archiving.
-  sessionVersion Int        @default(0)
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  sessionVersion          Int        @default(0)
+  /// Whether this member of the kitchen team is emailed when a volunteer
+  /// writes in. Null means "whatever suits the role": coordinators are, admins
+  /// aren't (see `emailsStaffAboutMessages`). Meaningless for volunteers.
+  emailOnVolunteerMessage Boolean?
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
 
   accounts Account[]
   sessions Session[]
@@ -70,6 +74,9 @@ model User {
   pushTokens           PushToken[]
   impersonationsMade   ImpersonationEvent[] @relation("ImpersonationImpersonator")
   impersonationsOf     ImpersonationEvent[] @relation("ImpersonationTarget")
+  conversation         Conversation?
+  writtenMessages      Message[]
+  updatedSettings      KitchenSettings[]
 }
 
 // Audit trail for admin impersonation. One row per "become another user"
@@ -238,16 +245,16 @@ enum ApplicationStatus {
 }
 
 model Application {
-  id           String            @id @default(cuid())
-  volunteerId  String
-  status       ApplicationStatus @default(PENDING)
+  id               String            @id @default(cuid())
+  volunteerId      String
+  status           ApplicationStatus @default(PENDING)
   /// Staff-only review notes. Must never be returned to the applicant.
-  notes        String?
+  notes            String?
   /// What the reviewer wants the applicant to read, e.g. what more is needed.
   applicantMessage String?
-  submittedAt  DateTime          @default(now())
-  reviewedAt   DateTime?
-  reviewedById String?
+  submittedAt      DateTime          @default(now())
+  reviewedAt       DateTime?
+  reviewedById     String?
 
   volunteer  VolunteerProfile @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
   reviewedBy User?            @relation("ReviewedBy", fields: [reviewedById], references: [id])
@@ -496,6 +503,10 @@ model ShiftSignup {
   signedUpAt           DateTime     @default(now())
   attendanceMarkedById String?
   attendanceMarkedAt   DateTime?
+  /// When the day-before reminder for this seat went out. It is the ledger
+  /// that stops anyone being reminded twice: the sender claims a seat by
+  /// stamping it, and only then sends (see `data/shift-reminders.ts`).
+  reminderSentAt       DateTime?
 
   shift              Shift            @relation(fields: [shiftId], references: [id], onDelete: Cascade)
   volunteer          VolunteerProfile @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
@@ -643,6 +654,74 @@ model AnnouncementAttachment {
   announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
 
   @@index([announcementId])
+}
+
+/// One volunteer's kōrero with the kitchen team.
+///
+/// A shared inbox, not a chat between two people: every coordinator and admin
+/// reads and answers the same thread, so a message is still seen when the
+/// coordinator it was meant for is on leave. That is why there is exactly one
+/// per person (`userId` is unique) and why the read state on the team's side
+/// is one timestamp for everybody rather than a row per staff member.
+///
+/// Keyed by `User`, not `VolunteerProfile`: someone partway through applying
+/// has questions too. It goes with the account when that is erased.
+///
+/// Read state is "read up to this instant" rather than an unread flag, so
+/// marking a thread read can never swallow a message that arrived while the
+/// page was open - the reader only vouches for what they were shown.
+model Conversation {
+  id                     String    @id @default(cuid())
+  userId                 String    @unique
+  createdAt              DateTime  @default(now())
+  /// Orders the inbox. Moves with every message, whoever wrote it.
+  lastMessageAt          DateTime  @default(now())
+  /// Kept beside the thread so the inbox and its badge never have to read
+  /// messages to tell what is unread or still waiting on an answer.
+  lastVolunteerMessageAt DateTime?
+  lastStaffMessageAt     DateTime?
+  staffReadAt            DateTime?
+  volunteerReadAt        DateTime?
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@index([lastMessageAt])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  /// Null once the staff member who wrote it has erased their account - what
+  /// was said to the volunteer stays said, it just stops naming anybody. (The
+  /// volunteer's own messages go with their conversation.)
+  authorId       String?
+  /// Which side of the conversation it is on. Stored, not derived from the
+  /// author's role: someone who later joins or leaves the team doesn't change
+  /// who they were speaking as.
+  fromStaff      Boolean
+  body           String   @db.Text
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+}
+
+/// The kitchen's own settings - a single row, created the first time someone
+/// saves (readers fall back to the column defaults until then).
+model KitchenSettings {
+  id                    String   @id @default("kitchen")
+  /// Whether volunteers are reminded the day before a shift at all.
+  shiftRemindersEnabled Boolean  @default(true)
+  /// When, the day before, the reminder goes out: `HH:mm` in kitchen time,
+  /// like `Shift.startTime`.
+  shiftReminderTime     String   @default("16:00")
+  updatedById           String?
+  updatedAt             DateTime @updatedAt
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 }
 
 // ─── Events & RSVPs ───────────────────────────────────

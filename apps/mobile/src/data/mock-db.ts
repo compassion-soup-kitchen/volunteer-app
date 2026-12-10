@@ -13,13 +13,14 @@
 
 import type {
   Announcement,
-  LeaveEntry,
   ApplicationSubmission,
   AttendanceStatus,
+  LeaveEntry,
   MyApplication,
   ServiceArea,
   SessionUser,
   SignupStatus,
+  ThreadMessage,
   TrainingHistoryItem,
   TrainingType,
   VolunteerEvent,
@@ -131,6 +132,10 @@ interface MockDb {
   events: VolunteerEvent[];
   /** The volunteer's leave, newest last. */
   leave: LeaveEntry[];
+  /** Their conversation with the kitchen team, oldest first. */
+  messages: ThreadMessage[];
+  /** ISO time they last read up to; null if never opened. */
+  messagesReadAt: string | null;
   profile: ProfileRecord;
 }
 
@@ -376,6 +381,31 @@ export const db: MockDb = {
       loggedByName: null,
     },
   ],
+  // A short exchange with a reply waiting, so the thread and its unread dot both show.
+  messages: [
+    {
+      id: 'msg-1',
+      body: "Kia ora, I've come down with a cold and don't want to pass it on. Could someone cover my Friday breakfast shift?",
+      fromStaff: false,
+      authorName: null,
+      createdAt: isoTimeAgo(26),
+    },
+    {
+      id: 'msg-2',
+      body: 'Kia ora Aroha - thanks for letting us know. Hemi can cover Friday, so rest up and we will see you next week.',
+      fromStaff: true,
+      authorName: 'Amanda',
+      createdAt: isoTimeAgo(25),
+    },
+    {
+      id: 'msg-3',
+      body: 'Hope you are feeling better! We could use an extra pair of hands at the working bee on Saturday if you are up to it.',
+      fromStaff: true,
+      authorName: 'Amanda',
+      createdAt: isoTimeAgo(2),
+    },
+  ],
+  messagesReadAt: isoTimeAgo(24),
   profile: {
     id: 'vol-aroha',
     phone: '021 555 0142',

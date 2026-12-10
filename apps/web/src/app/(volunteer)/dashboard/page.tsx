@@ -611,6 +611,26 @@ export default async function VolunteerDashboard() {
 
       {/* Quiet utility rows */}
       <section className="space-y-3 border-t border-border pt-6">
+        <Card size="sm">
+          <Link
+            href="/hours"
+            className={rowLinkVariants({ layout: "block" })}
+          >
+            <CardContent className="flex items-center gap-3">
+              <IconChip size="sm">
+                <RiTimeLine />
+              </IconChip>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">Tō pānga · Your impact</p>
+                <p className="text-xs text-muted-foreground">
+                  Hours given, shifts worked and milestones reached
+                </p>
+              </div>
+              <RiArrowRightSLine className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </CardContent>
+          </Link>
+        </Card>
+
         {/* Always here, not only when an invitation is outstanding — someone who
             replied "maybe" needs a way back to change their mind. */}
         <Card size="sm">

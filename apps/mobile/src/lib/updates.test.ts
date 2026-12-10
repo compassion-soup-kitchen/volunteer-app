@@ -33,10 +33,14 @@ describe('isSafeToReloadAfter', () => {
 });
 
 describe('isReadOnlySurface', () => {
-  it('accepts every tab screen', () => {
-    for (const tab of [[], ['index'], ['shifts'], ['hours'], ['training'], ['profile']]) {
+  it('accepts the read-only tab screens', () => {
+    for (const tab of [[], ['index'], ['shifts'], ['training'], ['profile']]) {
       expect(isReadOnlySurface(['(tabs)', ...tab])).toBe(true);
     }
+  });
+
+  it('rejects the Messages tab, whose composer may hold a half-written reply', () => {
+    expect(isReadOnlySurface(['(tabs)', 'messages'])).toBe(false);
   });
 
   it('rejects the routes that hold unsaved form input', () => {
@@ -49,6 +53,7 @@ describe('isReadOnlySurface', () => {
   it('rejects anything unrecognised, so a new form route is safe by default', () => {
     expect(isReadOnlySurface([])).toBe(false);
     expect(isReadOnlySurface(['some-future-form'])).toBe(false);
+    expect(isReadOnlySurface(['hours'])).toBe(false);
     // A tab *name* is not enough - it has to be inside the tab group.
     expect(isReadOnlySurface(['profile'])).toBe(false);
   });

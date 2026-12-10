@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { loadSessionAccess } from "@/lib/data/session-account";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/skip-link";
+import { countUnreadForStaff } from "@/lib/data/messages";
 import { StaffNav } from "./staff-nav";
 
 export default async function StaffLayout({
@@ -36,11 +37,14 @@ export default async function StaffLayout({
     redirect("/dashboard");
   }
   const user = { ...session.user, role: access.role };
+  // The gate above has just established this is the kitchen team, so the
+  // count can be read directly rather than through the action's own check.
+  const unreadMessages = await countUnreadForStaff();
 
   return (
     <div className="min-h-dvh bg-background">
       <SkipLink />
-      <StaffNav user={user} />
+      <StaffNav user={user} unreadMessages={unreadMessages} />
       <div className="lg:pl-64">
         <main
           id={MAIN_CONTENT_ID}

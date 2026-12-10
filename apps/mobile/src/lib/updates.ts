@@ -42,7 +42,9 @@ export function isSafeToReloadAfter(awayMs: number): boolean {
 
 /**
  * Whether the focused route is a screen with nothing to lose - one of the
- * read-only tab screens (dashboard, shifts, hours, training, profile).
+ * read-only tab screens (dashboard, shifts, training, profile). The Messages
+ * tab is the one tab that is not: a reply half-written in its composer would
+ * be gone after a reload.
  *
  * An allowlist of safe surfaces rather than a blocklist of form routes, so the
  * failure mode is the harmless one. Every form in the app is a pushed route or
@@ -52,7 +54,7 @@ export function isSafeToReloadAfter(awayMs: number): boolean {
  * other way loses someone's half-finished application.
  */
 export function isReadOnlySurface(segments: readonly string[]): boolean {
-  return segments[0] === '(tabs)';
+  return segments[0] === '(tabs)' && segments[1] !== 'messages';
 }
 
 /**

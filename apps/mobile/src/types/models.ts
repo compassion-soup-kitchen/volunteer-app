@@ -463,3 +463,30 @@ export interface LeaveResult extends ActionResult {
   removedShifts?: number;
   restoredShifts?: number;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Messages                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/** One message in the volunteer's conversation with the kitchen team. */
+export interface ThreadMessage {
+  id: string;
+  body: string;
+  /** The kitchen team wrote it; otherwise it is the volunteer's own. */
+  fromStaff: boolean;
+  /** First name of the team member who replied; null on your own messages. */
+  authorName: string | null;
+  /** ISO datetime. */
+  createdAt: string;
+}
+
+export interface MessageThread {
+  /** False for the kitchen team themselves, who are the other end of it. */
+  canMessage: boolean;
+  /** The team has written something this person hasn't opened. */
+  unread: boolean;
+  /** Oldest first. */
+  messages: ThreadMessage[];
+}
+
+export type SendMessageResult = { success?: true; message?: ThreadMessage; error?: string };

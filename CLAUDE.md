@@ -72,14 +72,15 @@ src/
 │   │   └── privacy/                  # NZ Privacy Act statement
 │   ├── (volunteer)/                  # VOLUNTEER role routes (mobile-first)
 │   │   ├── layout.tsx                # Auth gate, redirects staff → /staff/dashboard
-│   │   ├── volunteer-nav.tsx         # Top nav
+│   │   ├── volunteer-nav.tsx         # Top nav: Home, Shifts, Messages (unread dot), Training, Profile
 │   │   ├── volunteer-footer.tsx      # Bottom nav (mobile)
 │   │   ├── dashboard/                # Personal dashboard (next shifts, milestones, announcements)
 │   │   ├── profile/                  # View profile + /edit subpage with profile-edit-form; /leave to log leave
 │   │   ├── application/              # Application form (multi-step) — application-form.tsx
 │   │   ├── shifts/                   # Browse & sign up — shift-browser.tsx
 │   │   ├── training/                 # Browse & register — training-browser.tsx
-│   │   ├── hours/                    # Personal hours log — hours-detail.tsx
+│   │   ├── hours/                    # Personal hours log - hours-detail.tsx (linked from the dashboard, not a tab)
+│   │   ├── messages/                 # The volunteer's one thread with the kitchen team
 │   │   ├── documents/                # View signed agreements + downloadable policies
 │   │   ├── team/                     # Who's who — members of volunteer-visible groups
 │   │   ├── news/                     # Announcements feed (event pānui carry their RSVP inline)
@@ -100,12 +101,14 @@ src/
 │   │   ├── documents/                # Upload templates, manage agreement templates
 │   │   ├── announcements/            # Create/publish pānui (news for volunteers)
 │   │   ├── events/                   # Create/share events, guest list, announce them
+│   │   ├── messages/                 # Shared team inbox: every volunteer's thread, two-pane
+│   │   ├── settings/                 # Kitchen settings: shift reminder on/off + time; your own message emails
 │   │   └── reports/                  # Charts & exports
 │   └── api/
 │       ├── auth/                     # NextAuth handlers
 │       ├── health/                   # Liveness / readiness probes
 │       └── v1/                       # Bearer-token JSON API for the mobile app (shifts, training,
-│                                     #   announcements, events + RSVP …). The web app itself uses
+│                                     #   announcements, events + RSVP, messages …). The web app itself uses
 │                                     #   Server Actions, never these routes.
 │
 ├── components/
@@ -127,6 +130,13 @@ src/
 │   ├── utils.ts                      # `cn()` helper (clsx + tailwind-merge)
 │   ├── milestones.ts                 # Volunteer milestone definitions
 │   ├── push.ts                       # Expo push notifications — batch send via exp.host, dead-token pruning
+│   ├── notify.ts                     # Pure "push, email as fallback" channel rule (data/notify.ts does the sending)
+│   ├── background-jobs.ts            # In-process ticker (every 5 min) for work that happens on the clock
+│   ├── shift-reminders.ts            # Pure day-before reminder rules (the window, wording, allowed times)
+│   ├── kitchen-settings-actions.ts   # Server Actions: read/save the reminder settings
+│   ├── messages.ts                   # Pure messaging rules (who has a thread, read marks, limits, email default)
+│   ├── message-thread.ts             # Pure thread presentation (day groups, times)
+│   ├── message-actions.ts            # Server Actions: volunteer thread, team inbox, read marks, email preference
 │   ├── email-templates.ts            # All transactional email copy as pure template functions (previewed at /styleguide/emails)
 │   ├── email-verification.ts         # Verification-token issue/redeem + email (shared by web actions and /api/v1 register)
 │   ├── auth-actions.ts               # Server Actions: login, register, email verification, password reset
@@ -160,6 +170,7 @@ src/
 ├── types/
 │   └── next-auth.d.ts                # Augments Session.user with `role` + `sessionVersion`
 │
+├── instrumentation.ts                # Next's boot hook - starts background-jobs once per server
 └── proxy.ts                          # Edge proxy: public path allowlist, signed-in gate
                                        #   (which area you may use is the layouts' call)
 
@@ -192,7 +203,7 @@ prisma/
 - **Onboarding**: `VolunteerProfile` (status: APPLICATION_SUBMITTED → AWAITING_VETTING → APPROVED_FOR_INDUCTION → ACTIVE / INACTIVE; `mojStatus` ∈ NOT_STARTED/SUBMITTED/CLEARED/FLAGGED), `Application`, `Document`, `SignedAgreement`, `AgreementTemplate` (versioned, supports re-acknowledgement).
 - **Operations**: `Leave` (a stretch of days someone is away, keyed by `User` - see Rostering below), `ServiceArea`, `Shift`, `ShiftSignup` (status: SIGNED_UP/ATTENDED/NO_SHOW/CANCELLED, with attendance audit fields), `ShiftOffer` (right of first refusal: PENDING/ACCEPTED/DECLINED, paired with `Shift.offersCloseOn`), `ShiftPattern` (a repeating shift with optional `endsOn` and named `regulars`; see below), `ClosedDay` (a day the kitchen is shut), `TrainingSession`, `TrainingAttendance`, `TrainingRecord` (training signed off on paper and recorded by staff, optionally linked to the scanned sheet as a `TRAINING_RECORD` `Document`).
 - **People**: `VolunteerGroup` (staff-named crews - Team Leaders, Guardian Angels - many-to-many with `VolunteerProfile`; `tone` picks the badge colour, `visibleToVolunteers` decides whether volunteers see it on /team and their profile). Purely descriptive: membership grants no access, that stays with `User.role`.
-- **Communication**: `Announcement` (audience: ALL / VOLUNTEERS / COORDINATORS; optional `eventId` links a pānui to the gathering it announces — `onDelete: SetNull`, because a message that was sent stays sent).
+- **Communication**: `Announcement` (audience: ALL / VOLUNTEERS / COORDINATORS; optional `eventId` links a pānui to the gathering it announces - `onDelete: SetNull`, because a message that was sent stays sent). `Conversation` (one per `User`, their thread with the kitchen team) and `Message` (`fromStaff` says which side wrote it) - see Messages and shift reminders below. `KitchenSettings` is a single row (`id = "kitchen"`) holding the reminder switch and time.
 - **Gatherings**: `Event` (a party, hui or working bee — status DRAFT/PUBLISHED/CANCELLED, `audience` decides who is invited *and* who may reply, `rsvpEnabled` + `rsvpDeadline` control replies) and `EventRsvp` (GOING / MAYBE / NOT_GOING + optional note, unique per user per event). Keyed by `User`, not `VolunteerProfile`: staff come to these too. Deliberately not a `Shift` (nobody is rostered) and not part of `Announcement` (an event outlives any one message about it and can be announced more than once). Publishing an event only makes it visible — telling people is what a pānui is for, which keeps push notifications in one place.
 
 ### Account deletion (App Store guideline 5.1.1(v))
@@ -211,6 +222,16 @@ Anyone may permanently erase their own account, in the app (`/profile/delete-acc
 - **`ClosedDay` is enforced everywhere a shift is placed**: `createShift`/`updateShift` refuse it, generation skips it, and closing a day deletes its shifts (refused once attendance is marked) and pushes the volunteers who use the app. Reopening restores pattern shifts for that day (`refillReopenedDay`), not one-offs.
 - **Leave** (`Leave`: `startsOn`/`endsOn` inclusive `@db.Date`, optional `reason`, no approval step). It belongs to the person (`userId`), not their volunteer record, so the kitchen team keep it too: `keepsLeave` allows anyone with a `VolunteerProfile` plus every coordinator and admin. Only leave of someone with a volunteer record touches the roster; a coordinator who doesn't volunteer just has their dates on the board. Volunteers log their own (web `/profile/leave`, app `/leave`, `/api/v1/leave`); staff log it for anyone, themselves included, from `/staff/leave` or the person's record. All three paths go through `src/lib/data/leave.ts`. Leave is enforced wherever someone is seated: `decideSignup` and `decideStaffRoster` refuse a day on leave (staff can still record attendance on a past day), and `rosterRegulars` skips regulars on leave - read through `src/lib/data/leave-days.ts`, the counterpart to `closed-days.ts`. Saving leave works on the *difference* from what was there (`rosterChanges`), from today on: newly covered days take the volunteer off shifts - a regular's pattern seat is **deleted** (so it can be re-seated), a shift they chose is `CANCELLED`, and offers are declined - and days no longer covered put regulars back where there's room. One-off shifts are never restored. Past leave is the record and isn't edited; a volunteer cancels leave ahead and "comes back" from leave under way (`endLeaveDecision`), while staff can remove any of it. Staff changes to someone else's leave push them.
 - **Offline volunteers** (`User.isOffline`): no password, email optional (`User.email` is nullable *only* for them). Sign-in paths assert an address via `toAuthenticatedUser`; staff UI falls back with `personName` / `contactLine` from `src/lib/format.ts`. They can't be impersonated or given a staff role. Redeeming a password reset clears `isOffline` and verifies the email - that's how one claims their record.
+
+### Messages and shift reminders
+
+- **Messaging is a shared team inbox, not person-to-person.** Each volunteer has exactly one `Conversation` (unique on `userId`) with "the kitchen team"; every coordinator and admin reads and answers the same threads at `/staff/messages`, so whoever is on can reply. Volunteers write from `/messages` on the web and the Messages tab in the app (`/api/v1/messages`). `hasKitchenConversation` decides who has a thread: everyone on the volunteer side, applicants included, but not the team themselves, offline volunteers or archived accounts - nobody would be there to read the reply.
+- **Read state is two timestamps, not per-message flags.** `Conversation` carries `lastVolunteerMessageAt` / `lastStaffMessageAt` and `staffReadAt` / `volunteerReadAt`, so the inbox, its sidebar count and the volunteer's unread dot never read messages. `staffReadAt` is shared: once one of the team has opened a thread it is read for all of them. Read marks only move forward (`advanceReadMark`). There is no websocket - threads and badges poll.
+- **`Message.fromStaff` is stored, not derived from the author's role**, so someone who later joins or leaves the team doesn't flip sides in old threads. Erasing an account cascades the volunteer's own `Conversation`; a staff author's messages stay with `authorId` nulled (what was said to the volunteer stays said).
+- **Reminders and the team's replies go out through `notifyPeople` (`src/lib/data/notify.ts`): push, with email as the fallback.** Anyone with a device registered hears through the app; only people without one are emailed (`chooseChannel`). Nobody is told twice. The exception is the team's "a volunteer wrote in" email, which is each staff member's own setting (`User.emailOnVolunteerMessage`, null = the default: coordinators on, admins off) on `/staff/settings`.
+- **Volunteers are limited to `MESSAGE_BURST_LIMIT` messages a minute** and `MESSAGE_MAX_LENGTH` characters; both are enforced in `sendVolunteerMessage`, so the web action and the API can't drift.
+- **The shift reminder goes out the day before, at a time staff choose** (`/staff/settings`, default 4pm, `KitchenSettings.shiftReminderTime` as `HH:mm` in `Pacific/Auckland`). `sendDueShiftReminders` claims seats first - it stamps `ShiftSignup.reminderSentAt` in the same statement that selects them - and only then notifies, so overlapping runs can't double-send. That makes it at-most-once: a push outage loses the reminder rather than repeating it. Only seats that existed when reminders fell due are claimed (`signedUpAt` before the cut-off), and reminders stay due until the kitchen's midnight, so a server that was restarting at the chosen time sends late rather than never.
+- **There is still no cron.** `src/instrumentation.ts` starts `startBackgroundJobs()` once per server process; it ticks every 5 minutes. Anything added there must be safe to run at any time, any number of times, from any number of processes - keep a ledger in the database the way reminders do.
 
 ### Training sign-offs stay on paper
 
@@ -290,11 +311,12 @@ pnpm run db:studio    # prisma studio
 
 ## Mobile App (`apps/mobile`)
 
-Expo SDK 56 / React Native 0.85.3 app for volunteers, using `expo-router` (file-based routes under `src/app`: group `(auth)` (`login.tsx`, `register.tsx`); group `(tabs)` (`index.tsx`, `shifts.tsx`, `hours.tsx`, `training.tsx`, `profile.tsx`); top-level screens `news.tsx`, `onboarding.tsx`, `schedule.tsx`; dynamic dirs `shift/`, `training/`, `notice/` (each a `[id].tsx`); and static nested dirs `profile/` (`edit.tsx`) and `leave/` (`index.tsx`, `edit.tsx`)). Currently **mock-first**: services in `src/services/*` read from `src/data/mock-db.ts`; data fetching is via `@tanstack/react-query` (keys in `src/lib/query-keys.ts`). Styling uses `@expo/ui` + `expo-glass-effect` with theme tokens in `src/constants/theme.ts`.
+Expo SDK 56 / React Native 0.85.3 app for volunteers, using `expo-router` (file-based routes under `src/app`: group `(auth)` (`login.tsx`, `register.tsx`); group `(tabs)` (`index.tsx`, `shifts.tsx`, `messages.tsx`, `training.tsx`, `profile.tsx`); top-level screens `hours.tsx` (Your impact - opened from Home, it gave its tab to Messages), `news.tsx`, `onboarding.tsx`, `schedule.tsx`; dynamic dirs `shift/`, `training/`, `notice/` (each a `[id].tsx`); and static nested dirs `profile/` (`edit.tsx`) and `leave/` (`index.tsx`, `edit.tsx`)). Currently **mock-first**: services in `src/services/*` read from `src/data/mock-db.ts`; data fetching is via `@tanstack/react-query` (keys in `src/lib/query-keys.ts`). Styling uses `@expo/ui` + `expo-glass-effect` with theme tokens in `src/constants/theme.ts`.
 
 - **Expo has changed** — `apps/mobile/AGENTS.md` (loaded via the `@AGENTS.md` include in `apps/mobile/CLAUDE.md`) mandates reading the exact versioned docs at https://docs.expo.dev/versions/v56.0.0/ before writing any code.
 - Scripts (inside `apps/mobile`, or `pnpm mobile <script>`): `pnpm run dev` / `start` (expo start), `ios`, `android`, `web`, `lint` (expo lint), `typecheck`, `test` / `test:ci` (vitest).
 - **Mobile unit tests cover `src/lib` only.** `vitest.config.ts` includes `src/lib/**/*.test.ts` and nothing else: component tests would need the React Native preset plus a native-module mock for every `@expo/ui` / `expo-glass-effect` import, which buys little for a UI that is verified on a simulator anyway. So put branching logic in a pure helper under `src/lib` with a sibling test, and keep components thin. The config defines `__DEV__` (modules read it at import time) and mocks are needed for any `expo-*` import the helper pulls in - see `src/lib/updates.test.ts`. Root `pnpm run test:ci` fans out to both apps via Turbo, so these run in CI.
+- **The native tab bar (`NativeTabs`) has two traps on iOS 26.** (1) A tab item changed while the bar is doing its first layout is laid out against the wrong metrics - labels drop and clip ("Mes...", "Trai...") until the app restarts. It is a race, so it shows up on some launches only. The unread badge on Messages is therefore held back for `TAB_BAR_SETTLE_MS` after the bar mounts (`src/app/(tabs)/_layout.tsx`); do the same for anything else that changes a tab item from async data. (2) Each tab screen sits in its own safe-area provider, so `useSafeAreaInsets().bottom` inside a tab already reaches the top of the floating tab bar - don't add tab-bar clearance on top of it.
 
 ### Releasing to iOS
 
@@ -331,7 +353,7 @@ pnpm mobile fingerprint        # the runtime fingerprint of the working tree
 - **The channel is baked into the binary at build time.** A build made before this was wired up can never receive an update - it has no channel and no `updates.url`. Adding a channel, or renaming one, means a new build.
 - **`--environment` is not optional on `eas update`.** Expo SDK 55+ requires it, and without it the OTA bundle is built with none of the EAS environment variables - it would ship with no `EXPO_PUBLIC_API_URL` and no Google client id. Both publish scripts pass the environment matching their channel; keep that pairing if you add another.
 - **The fingerprint policy means JS-only.** `@expo/fingerprint` hashes the native side (autolinked modules, config plugins, app config), and an update only reaches builds whose fingerprint matches. Anything native - a new native dependency, a config-plugin change, an icon or entitlement change - shifts the fingerprint, so `eas update` simply will not reach the old build and you need `build:ios`. Run `pnpm mobile fingerprint` before publishing if unsure, or `eas fingerprint:compare` against the build.
-- **Updates apply on a boundary, never mid-task.** `checkAutomatically: ON_LOAD` + `fallbackToCacheTimeout: 0` means launch never blocks on the network: the app starts on the cached bundle and downloads in the background. `src/components/app-updates.tsx` adds the resume half - it checks when the app returns to the foreground, and reloads into a downloaded update only when **both** hold: the app was backgrounded for `RESUME_RELOAD_AFTER_MS` (15 min) *and* the focused route is a read-only tab screen. Time alone is not enough - a phone call easily outlasts 15 minutes and can land mid-registration, and no form in the app persists a draft. `isReadOnlySurface` is an allowlist (`segments[0] === '(tabs)'`), so a new form route is excluded by default; the cost of being wrong that way is a delayed update rather than lost work. The manual check in `src/components/app-version.tsx` confirms via `Alert` instead, since it can't know what is open on another tab.
+- **Updates apply on a boundary, never mid-task.** `checkAutomatically: ON_LOAD` + `fallbackToCacheTimeout: 0` means launch never blocks on the network: the app starts on the cached bundle and downloads in the background. `src/components/app-updates.tsx` adds the resume half - it checks when the app returns to the foreground, and reloads into a downloaded update only when **both** hold: the app was backgrounded for `RESUME_RELOAD_AFTER_MS` (15 min) *and* the focused route is a read-only tab screen. Time alone is not enough - a phone call easily outlasts 15 minutes and can land mid-registration, and no form in the app persists a draft. `isReadOnlySurface` is an allowlist (`segments[0] === '(tabs)'`, minus the Messages tab, whose composer can hold a half-written message), so a new form route is excluded by default; the cost of being wrong that way is a delayed update rather than lost work. The manual check in `src/components/app-version.tsx` confirms via `Alert` instead, since it can't know what is open on another tab.
 - **OTA cannot be tested in Expo Go or a dev build.** Both serve the bundle from Metro, and both report `Updates.isEnabled === true` with a non-embedded launch - so `IS_OTA_MANAGED` in `src/lib/updates.ts` (channel present, not `__DEV__`) is the flag to gate on, not `isEnabled`. Real testing needs `build:ios:preview` or a TestFlight build.
 - **Publishing does not need the app to be on the App Store.** Preview and TestFlight builds take updates the same way, which makes this the fast path for fixing tester-reported bugs pre-launch.
 

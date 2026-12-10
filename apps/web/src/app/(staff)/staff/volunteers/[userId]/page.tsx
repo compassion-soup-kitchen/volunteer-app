@@ -10,7 +10,8 @@ import { PersonBadges, hasRoleBadge } from "@/components/brand/person-badges";
 import { Button } from "@/components/ui/button";
 import { contactLine } from "@/lib/format";
 import Link from "next/link";
-import { RiPencilLine, RiSuitcaseLine } from "@remixicon/react";
+import { RiChat3Line, RiPencilLine, RiSuitcaseLine } from "@remixicon/react";
+import { hasKitchenConversation } from "@/lib/messages";
 import { getLeaveFor } from "@/lib/leave-actions";
 import { getActiveTrainingTypes } from "@/lib/training-type-actions";
 import { describeLeaveStatus } from "@/lib/leave";
@@ -41,6 +42,9 @@ export default async function VolunteerDetailPage({
     getLeaveFor(user.id),
     profile ? getActiveTrainingTypes() : Promise.resolve([]),
   ]);
+  // Only where a message could actually arrive - not the kitchen team, and
+  // not someone who doesn't use the app.
+  const canMessage = hasKitchenConversation(user);
 
   return (
     <div className="space-y-6">
@@ -78,6 +82,14 @@ export default async function VolunteerDetailPage({
             ) : (
               // The kitchen team needn't apply; their role badge says who they are.
               !hasRoleBadge(user.role) && <StatusBadge status="NO_APPLICATION" />
+            )}
+            {canMessage && (
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/staff/messages/${user.id}`}>
+                  <RiChat3Line />
+                  Message
+                </Link>
+              </Button>
             )}
             {user.isOffline && profile && (
               <Button asChild variant="outline" size="sm">

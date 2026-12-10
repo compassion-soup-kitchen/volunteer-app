@@ -159,3 +159,98 @@ export function applicationDecisionEmail(
     },
   };
 }
+
+/**
+ * The day-before shift reminder, for volunteers who don't have the phone app
+ * (everyone else gets it as a push - see `data/notify.ts`). `shiftLines` are
+ * already formatted, one per shift: "Breakfast, 6:30am – 9am".
+ */
+export function shiftReminderEmail(
+  firstName: string | null,
+  dayLabel: string,
+  shiftLines: string[],
+  shiftsUrl: string
+): EmailTemplate {
+  const one = shiftLines.length === 1;
+  return {
+    subject: one
+      ? "Your shift is tomorrow - Te Pūaroha"
+      : `Your ${shiftLines.length} shifts tomorrow - Te Pūaroha`,
+    content: {
+      heading: one ? "See you tomorrow" : "See you tomorrow - twice over",
+      preview: `${dayLabel}: ${shiftLines.join(" · ")}`,
+      paragraphs: [
+        `Kia ora${firstName ? ` ${firstName}` : ""},`,
+        one
+          ? `A friendly reminder that you're on tomorrow, ${dayLabel}:`
+          : `A friendly reminder that you're on ${shiftLines.length} shifts tomorrow, ${dayLabel}:`,
+        ...shiftLines,
+        "Ngā mihi nui for giving your time - the kitchen runs on people like you.",
+      ],
+      cta: { label: "See your shifts", url: shiftsUrl },
+      footerNote:
+        "Can't make it after all? Cancel from your shifts page or ring the kitchen on (04) 389 2288, so someone else can step in.",
+    },
+  };
+}
+
+/** How much of a message an email quotes before sending the reader to the app. */
+const MESSAGE_EXCERPT_LENGTH = 600;
+
+function messageExcerpt(body: string): string {
+  const text = body.trim();
+  return text.length > MESSAGE_EXCERPT_LENGTH
+    ? `${text.slice(0, MESSAGE_EXCERPT_LENGTH).trimEnd()}…`
+    : text;
+}
+
+/**
+ * Tells a volunteer without the phone app that the kitchen team has written
+ * to them. Replies happen in the app, so the thread stays in one place.
+ */
+export function messageFromKitchenEmail(
+  firstName: string | null,
+  authorLabel: string,
+  body: string,
+  messagesUrl: string
+): EmailTemplate {
+  return {
+    subject: "A message from the kitchen team - Te Pūaroha",
+    content: {
+      heading: "You have a new message",
+      preview: messageExcerpt(body),
+      paragraphs: [
+        `Kia ora${firstName ? ` ${firstName}` : ""},`,
+        `${authorLabel} wrote:`,
+        `"${messageExcerpt(body)}"`,
+      ],
+      cta: { label: "Read and reply", url: messagesUrl },
+      footerNote:
+        "Replies to this email aren't read - please answer from your messages page so the whole kitchen team sees it.",
+    },
+  };
+}
+
+/** Tells a member of the kitchen team that a volunteer has written in. */
+export function messageFromVolunteerEmail(
+  staffFirstName: string | null,
+  volunteerName: string,
+  body: string,
+  threadUrl: string
+): EmailTemplate {
+  return {
+    subject: `New message from ${volunteerName} - Te Pūaroha`,
+    content: {
+      heading: `${volunteerName} sent the kitchen a message`,
+      preview: messageExcerpt(body),
+      paragraphs: [
+        `Kia ora${staffFirstName ? ` ${staffFirstName}` : ""},`,
+        `"${messageExcerpt(body)}"`,
+        "It's waiting in the shared inbox, where any coordinator or admin can answer.",
+      ],
+      cta: { label: "Open the conversation", url: threadUrl },
+      footerNote:
+        "You'll get one email when a conversation first needs attention, not one per message. Turn these off from Settings in the staff area.",
+    },
+  };
+}

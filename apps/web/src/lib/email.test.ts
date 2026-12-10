@@ -106,6 +106,76 @@ describe("sendEmail", () => {
   });
 });
 
+describe("sendEmailBatch", () => {
+  const second = { ...input, to: "hemi@example.com" };
+
+  it("sends several emails in one request to the batch endpoint", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv("EMAIL_FROM", "Te Pūaroha <noreply@example.org>");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { sendEmailBatch } = await loadEmail();
+    expect(await sendEmailBatch([input, second])).toBe(2);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://api.resend.com/emails/batch");
+    const body = JSON.parse(init.body);
+    expect(body.map((e: { to: string[] }) => e.to)).toEqual([
+      ["aroha@example.com"],
+      ["hemi@example.com"],
+    ]);
+    expect(body[0].from).toBe("Te Pūaroha <noreply@example.org>");
+  });
+
+  it("splits more than a hundred emails across requests", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv("EMAIL_FROM", "Te Pūaroha <noreply@example.org>");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { sendEmailBatch } = await loadEmail();
+    const many = Array.from({ length: 150 }, (_, i) => ({ ...input, to: `v${i}@example.com` }));
+    expect(await sendEmailBatch(many)).toBe(150);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toHaveLength(50);
+  });
+
+  it("sends a single email the ordinary way", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv("EMAIL_FROM", "Te Pūaroha <noreply@example.org>");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: "e1" }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { sendEmailBatch } = await loadEmail();
+    expect(await sendEmailBatch([input])).toBe(1);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.resend.com/emails");
+  });
+
+  it("counts nothing, and never throws, when Resend refuses or email is off", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv("EMAIL_FROM", "Te Pūaroha <noreply@example.org>");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 429, text: async () => "slow down" })
+    );
+    let { sendEmailBatch } = await loadEmail();
+    expect(await sendEmailBatch([input, second])).toBe(0);
+
+    vi.resetModules();
+    vi.stubEnv("RESEND_API_KEY", "");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    ({ sendEmailBatch } = await loadEmail());
+    expect(await sendEmailBatch([input, second])).toBe(0);
+    expect(await sendEmailBatch([])).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("buildBrandedEmailHtml", () => {
   it("renders heading, paragraphs, and CTA with escaped content", async () => {
     const { buildBrandedEmailHtml } = await loadEmail();

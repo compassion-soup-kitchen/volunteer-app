@@ -30,6 +30,10 @@ export const qk = {
   /** What deleting your own account would erase. */
   accountDeletion: ['account', 'deletion'] as const,
   leave: ['leave'] as const,
+  /** The conversation with the kitchen team. */
+  messages: ['messages'] as const,
+  /** Just whether there's something unread in it - for the dots on Home and Profile. */
+  messagesUnread: ['messages', 'unread'] as const,
 };
 
 /**

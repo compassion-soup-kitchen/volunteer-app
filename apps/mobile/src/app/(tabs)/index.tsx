@@ -302,7 +302,7 @@ export default function DashboardScreen() {
               overline="Tō takoha"
               title="Your contribution"
               divider
-              actionLabel="Details"
+              actionLabel="Your impact"
               onAction={() => router.push('/hours')}
             />
             <StatStrip

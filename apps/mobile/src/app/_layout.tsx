@@ -116,6 +116,8 @@ function RootNavigator() {
       <Stack.Screen name="profile/delete-account" options={{ title: 'Delete account' }} />
       <Stack.Screen name="leave/index" options={{ title: 'My leave', headerTitle: '' }} />
       <Stack.Screen name="leave/edit" options={{ title: 'Log leave', presentation: 'modal' }} />
+      {/* Impact gave its tab to Messages; it opens from Home's "Your contribution". */}
+      <Stack.Screen name="hours" options={{ title: 'Your impact', headerTitle: '' }} />
     </Stack>
   );
 }
