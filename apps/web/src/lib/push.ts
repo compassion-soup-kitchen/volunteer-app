@@ -63,16 +63,25 @@ export function deadTokensFromTickets(
   );
 }
 
+/** How many of the devices in a batch Expo took the message for. */
+export function acceptedCount(tickets: PushTicket[]): number {
+  return tickets.filter((ticket) => ticket.status === "ok").length;
+}
+
 /**
  * Sends a push notification to every registered device of the given users.
  * Failures are logged, never thrown — a missed notification must not break
  * the mutation that triggered it.
+ *
+ * Resolves to the number of devices Expo accepted the message for, so a
+ * caller that reports on delivery can tell a send from an attempt. Zero means
+ * nobody was reached: no devices, an outage, or every device turned down.
  */
 export async function sendPushToUsers(
   userIds: string[],
   message: PushMessage
-): Promise<void> {
-  if (userIds.length === 0) return;
+): Promise<number> {
+  if (userIds.length === 0) return 0;
 
   const db = getDb();
   let rows: { token: string }[];
@@ -83,11 +92,12 @@ export async function sendPushToUsers(
     });
   } catch (e) {
     console.error("Failed to load push tokens:", e);
-    return;
+    return 0;
   }
-  if (rows.length === 0) return;
+  if (rows.length === 0) return 0;
 
   const deadTokens: string[] = [];
+  let accepted = 0;
 
   for (const tokens of chunk(
     rows.map((r) => r.token),
@@ -95,6 +105,7 @@ export async function sendPushToUsers(
   )) {
     const batch = await postToExpo(tokens, message);
     if (batch.ok) {
+      accepted += acceptedCount(batch.tickets);
       deadTokens.push(...deadTokensFromTickets(tokens, batch.tickets));
       continue;
     }
@@ -113,6 +124,7 @@ export async function sendPushToUsers(
       const single = await postToExpo([token], message);
       if (single.ok) {
         anyDelivered = true;
+        accepted += acceptedCount(single.tickets);
         deadTokens.push(...deadTokensFromTickets([token], single.tickets));
       } else if (isRejection(single.status)) {
         refused.push(token);
@@ -130,6 +142,7 @@ export async function sendPushToUsers(
       console.error("Failed to prune dead push tokens:", e);
     }
   }
+  return accepted;
 }
 
 type ExpoResult =

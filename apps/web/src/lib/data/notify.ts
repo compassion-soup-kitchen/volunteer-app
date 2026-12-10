@@ -20,7 +20,15 @@ export type Notice = {
   email: (person: { firstName: string | null }) => EmailTemplate;
 };
 
-export type NotifyOutcome = { pushed: number; emailed: number; unreachable: number };
+export type NotifyOutcome = {
+  /** People whose push Expo accepted on at least one of their devices. */
+  pushed: number;
+  /** People with the app whose push went nowhere - an outage, or dead devices. */
+  pushFailed: number;
+  emailed: number;
+  /** People with neither the app nor an address, or no longer active. */
+  unreachable: number;
+};
 
 /**
  * Tells each person their notice: a push if they have the phone app, an email
@@ -34,7 +42,7 @@ export async function notifyPeople(
   notices: Notice[],
   db: PrismaClient = getDb()
 ): Promise<NotifyOutcome> {
-  const outcome: NotifyOutcome = { pushed: 0, emailed: 0, unreachable: 0 };
+  const outcome: NotifyOutcome = { pushed: 0, pushFailed: 0, emailed: 0, unreachable: 0 };
   if (notices.length === 0) return outcome;
 
   let people: {
@@ -69,8 +77,11 @@ export async function notifyPeople(
     if (!person || !channel) {
       outcome.unreachable += 1;
     } else if (channel === "push") {
-      await sendPushToUsers([person.id], notice.push);
-      outcome.pushed += 1;
+      // Counted by what Expo took, not by what was tried, so a run's numbers
+      // show a push outage instead of hiding it.
+      const accepted = await sendPushToUsers([person.id], notice.push);
+      if (accepted > 0) outcome.pushed += 1;
+      else outcome.pushFailed += 1;
     } else {
       const { subject, content } = notice.email({ firstName: firstNameOf(person.name) });
       emails.push({

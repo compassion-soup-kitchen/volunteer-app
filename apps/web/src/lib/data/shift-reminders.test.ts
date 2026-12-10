@@ -25,7 +25,7 @@ beforeEach(() => {
   db.kitchenSettings.findUnique.mockResolvedValue(null); // defaults: on, 4pm
   db.shiftSignup.updateManyAndReturn.mockResolvedValue([]);
   db.shiftSignup.findMany.mockResolvedValue([]);
-  notifyPeople.mockResolvedValue({ pushed: 0, emailed: 0, unreachable: 0 });
+  notifyPeople.mockResolvedValue({ pushed: 0, pushFailed: 0, emailed: 0, unreachable: 0 });
 });
 
 describe("sendDueShiftReminders", () => {
@@ -75,12 +75,12 @@ describe("sendDueShiftReminders", () => {
       seat("aroha", "s-breakfast", "Breakfast", "06:30", "09:00"),
       seat("hemi", "s-breakfast", "Breakfast", "06:30", "09:00"),
     ]);
-    notifyPeople.mockResolvedValue({ pushed: 1, emailed: 1, unreachable: 0 });
+    notifyPeople.mockResolvedValue({ pushed: 1, pushFailed: 0, emailed: 1, unreachable: 0 });
 
     const run = await sendDueShiftReminders(AFTER_FOUR, db as never);
 
     expect(db.shiftSignup.findMany.mock.calls[0][0].where).toEqual({ id: { in: ["a", "b", "c"] } });
-    expect(run).toEqual({ seats: 3, pushed: 1, emailed: 1, unreachable: 0 });
+    expect(run).toEqual({ seats: 3, pushed: 1, pushFailed: 0, emailed: 1, unreachable: 0 });
 
     const notices = notifyPeople.mock.calls[0][0];
     expect(notices.map((n: { userId: string }) => n.userId)).toEqual(["aroha", "hemi"]);
@@ -99,5 +99,23 @@ describe("sendDueShiftReminders", () => {
     );
     expect(email.content.paragraphs.join(" ")).toContain("Friday, 11 December");
     expect(email.content.cta.url).toMatch(/\/shifts$/);
+  });
+
+  it("logs a run that lost a push as an error, with the count", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.shiftSignup.updateManyAndReturn.mockResolvedValue([{ id: "a" }, { id: "b" }]);
+    db.shiftSignup.findMany.mockResolvedValue([
+      seat("aroha", "s-dinner", "Dinner", "16:00", "19:00"),
+      seat("hemi", "s-breakfast", "Breakfast", "06:30", "09:00"),
+    ]);
+    notifyPeople.mockResolvedValue({ pushed: 1, pushFailed: 1, emailed: 0, unreachable: 0 });
+
+    const run = await sendDueShiftReminders(AFTER_FOUR, db as never);
+
+    expect(run.pushFailed).toBe(1);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("1 push, 1 push failed"));
+    expect(info).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 });

@@ -31,6 +31,7 @@ const person = (id: string, name: string, email: string | null, devices: number)
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sendPushToUsers.mockResolvedValue(1);
   sendEmailBatch.mockImplementation(async (emails: unknown[]) => emails.length);
 });
 
@@ -47,7 +48,7 @@ describe("notifyPeople", () => {
       db as never
     );
 
-    expect(outcome).toEqual({ pushed: 1, emailed: 1, unreachable: 2 });
+    expect(outcome).toEqual({ pushed: 1, pushFailed: 0, emailed: 1, unreachable: 2 });
     expect(sendPushToUsers).toHaveBeenCalledTimes(1);
     expect(sendPushToUsers).toHaveBeenCalledWith(["aroha"], { title: "Push for aroha", body: "Body" });
 
@@ -72,9 +73,22 @@ describe("notifyPeople", () => {
     db.user.findMany.mockRejectedValue(new Error("db down"));
     await expect(notifyPeople([notice("aroha")], db as never)).resolves.toEqual({
       pushed: 0,
+      pushFailed: 0,
       emailed: 0,
       unreachable: 0,
     });
     expect(sendPushToUsers).not.toHaveBeenCalled();
+  });
+
+  it("counts a push no device accepted as failed, not as sent", async () => {
+    db.user.findMany.mockResolvedValue([
+      person("aroha", "Aroha Williams", "aroha@example.com", 1),
+      person("mere", "Mere Tane", "mere@example.com", 2),
+    ]);
+    sendPushToUsers.mockResolvedValueOnce(0).mockResolvedValueOnce(2);
+
+    const outcome = await notifyPeople([notice("aroha"), notice("mere")], db as never);
+
+    expect(outcome).toEqual({ pushed: 1, pushFailed: 1, emailed: 0, unreachable: 0 });
   });
 });

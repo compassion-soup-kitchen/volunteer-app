@@ -20,7 +20,7 @@ export type ReminderRun = NotifyOutcome & {
   seats: number;
 };
 
-const NOTHING: ReminderRun = { seats: 0, pushed: 0, emailed: 0, unreachable: 0 };
+const NOTHING: ReminderRun = { seats: 0, pushed: 0, pushFailed: 0, emailed: 0, unreachable: 0 };
 
 /**
  * Sends the day-before reminder to everyone it is due for and hasn't reached.
@@ -103,9 +103,13 @@ export async function sendDueShiftReminders(
   });
 
   const outcome = await notifyPeople(notices, db);
-  console.info(
+  const summary =
     `[shift-reminders] ${window.shiftDay}: ${claimed.length} seat(s), ` +
-      `${outcome.pushed} push, ${outcome.emailed} email, ${outcome.unreachable} unreachable`
-  );
+    `${outcome.pushed} push, ${outcome.pushFailed} push failed, ` +
+    `${outcome.emailed} email, ${outcome.unreachable} unreachable`;
+  // Reminders are sent once: a push that failed is a reminder that was lost,
+  // so it is logged as an error rather than buried in the routine line.
+  if (outcome.pushFailed > 0) console.error(summary);
+  else console.info(summary);
   return { seats: claimed.length, ...outcome };
 }

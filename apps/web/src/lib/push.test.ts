@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  acceptedCount,
   chunk,
   deadTokensFromTickets,
   isExpoPushToken,
@@ -75,6 +76,19 @@ describe("deadTokensFromTickets", () => {
   });
 });
 
+describe("acceptedCount", () => {
+  it("counts only the devices Expo took the message for", () => {
+    expect(
+      acceptedCount([
+        { status: "ok" },
+        { status: "error", details: { error: "DeviceNotRegistered" } },
+        { status: "ok" },
+      ])
+    ).toBe(2);
+    expect(acceptedCount([])).toBe(0);
+  });
+});
+
 describe("sendPushToUsers", () => {
   beforeEach(() => {
     findMany.mockReset();
@@ -83,7 +97,7 @@ describe("sendPushToUsers", () => {
   });
 
   it("does nothing when no users are given", async () => {
-    await sendPushToUsers([], { title: "Hi", body: "there" });
+    expect(await sendPushToUsers([], { title: "Hi", body: "there" })).toBe(0);
     expect(findMany).not.toHaveBeenCalled();
   });
 
@@ -92,7 +106,7 @@ describe("sendPushToUsers", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    await sendPushToUsers(["u1"], { title: "Hi", body: "there" });
+    expect(await sendPushToUsers(["u1"], { title: "Hi", body: "there" })).toBe(0);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -110,11 +124,14 @@ describe("sendPushToUsers", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await sendPushToUsers(["u1"], {
+    const accepted = await sendPushToUsers(["u1"], {
       title: "Shift update",
       body: "Times changed",
       data: { url: "/shift/abc" },
     });
+
+    // Only the device Expo took the message for counts as reached.
+    expect(accepted).toBe(1);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
@@ -157,8 +174,12 @@ describe("sendPushToUsers", () => {
       });
       vi.stubGlobal("fetch", fetchMock);
 
-      await sendPushToUsers(["u1", "u2", "u3"], { title: "Hi", body: "there" });
+      const accepted = await sendPushToUsers(["u1", "u2", "u3"], {
+        title: "Hi",
+        body: "there",
+      });
 
+      expect(accepted).toBe(2);
       expect(fetchMock.mock.calls.map(sentTo)).toEqual([
         ["tok-a", "tok-bad", "tok-b"],
         ["tok-a"],
@@ -175,7 +196,7 @@ describe("sendPushToUsers", () => {
       findMany.mockResolvedValue([{ token: "tok-a" }, { token: "tok-b" }]);
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(refused));
 
-      await sendPushToUsers(["u1"], { title: "Hi", body: "there" });
+      expect(await sendPushToUsers(["u1"], { title: "Hi", body: "there" })).toBe(0);
 
       expect(deleteMany).not.toHaveBeenCalled();
     });
@@ -188,7 +209,7 @@ describe("sendPushToUsers", () => {
         const fetchMock = vi.fn().mockResolvedValue({ ok: false, status });
         vi.stubGlobal("fetch", fetchMock);
 
-        await sendPushToUsers(["u1"], { title: "Hi", body: "there" });
+        expect(await sendPushToUsers(["u1"], { title: "Hi", body: "there" })).toBe(0);
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(deleteMany).not.toHaveBeenCalled();
@@ -203,7 +224,7 @@ describe("sendPushToUsers", () => {
 
     await expect(
       sendPushToUsers(["u1"], { title: "Hi", body: "there" })
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(0);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -213,7 +234,7 @@ describe("sendPushToUsers", () => {
 
     await expect(
       sendPushToUsers(["u1"], { title: "Hi", body: "there" })
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(0);
     expect(deleteMany).not.toHaveBeenCalled();
   });
 });
