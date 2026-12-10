@@ -144,6 +144,40 @@ describe("sendVolunteerMessage", () => {
     });
     expect(db.message.create).not.toHaveBeenCalled();
   });
+
+  it("counts and stores in one serializable transaction, so racing sends can't all slip in", async () => {
+    await sendVolunteerMessage("u-aroha", "Hello", NOW);
+    expect(db.$transaction).toHaveBeenCalledTimes(1);
+    expect(db.$transaction.mock.calls[0][1]).toEqual({ isolationLevel: "Serializable" });
+  });
+
+  it("runs a send that lost a race again, against what the winner wrote", async () => {
+    db.$transaction.mockRejectedValueOnce(Object.assign(new Error("conflict"), { code: "P2034" }));
+    const result = await sendVolunteerMessage("u-aroha", "Hello", NOW);
+    expect(result).toHaveProperty("success", true);
+    expect(db.$transaction).toHaveBeenCalledTimes(2);
+    expect(db.message.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a send that keeps losing races as a burst", async () => {
+    const conflict = Object.assign(new Error("conflict"), { code: "P2034" });
+    db.$transaction.mockRejectedValueOnce(conflict).mockRejectedValueOnce(conflict);
+    const result = await sendVolunteerMessage("u-aroha", "Hello", NOW);
+    expect(result).toEqual({
+      error: "That's a lot of messages at once - give it a minute, then try again.",
+    });
+    expect(db.$transaction).toHaveBeenCalledTimes(2);
+    expect(sendEmailBatch).not.toHaveBeenCalled();
+  });
+
+  it("doesn't hide a real failure behind the burst wording", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.$transaction.mockRejectedValueOnce(new Error("connection lost"));
+    const result = await sendVolunteerMessage("u-aroha", "Hello", NOW);
+    expect(result).toEqual({ error: "Something went wrong. Please try again." });
+    expect(db.$transaction).toHaveBeenCalledTimes(1);
+    quiet.mockRestore();
+  });
 });
 
 describe("sendStaffMessage", () => {

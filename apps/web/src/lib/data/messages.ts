@@ -2,6 +2,7 @@ import { after } from "next/server";
 import type { Role, UserStatus } from "@prisma/client";
 
 import { notifyPeople } from "@/lib/data/notify";
+import { isSerializationFailure } from "@/lib/data/volunteer-shifts";
 import { getDb } from "@/lib/db";
 import {
   buildBrandedEmailHtml,
@@ -92,6 +93,11 @@ async function loadMessages(conversationId: string): Promise<ThreadMessage[]> {
 }
 
 const SOMETHING_WENT_WRONG = "Something went wrong. Please try again.";
+const TOO_MANY_AT_ONCE =
+  "That's a lot of messages at once - give it a minute, then try again.";
+
+/** Thrown inside the send transaction when the sender is over the burst limit. */
+class BurstLimited extends Error {}
 
 // ─── The volunteer's side ───────────────────────────────
 
@@ -177,48 +183,65 @@ export async function sendVolunteerMessage(
     return { error: "Messages to the kitchen aren't available for this account." };
   }
 
-  // A stuck send button or a script shouldn't be able to bury the inbox.
-  const recent = await db.message.count({
-    where: {
-      authorId: userId,
-      createdAt: { gt: new Date(now.getTime() - MESSAGE_BURST_WINDOW_MS) },
-    },
-  });
-  if (recent >= MESSAGE_BURST_LIMIT) {
-    return { error: "That's a lot of messages at once - give it a minute, then try again." };
-  }
+  // A stuck send button or a script shouldn't be able to bury the inbox. The
+  // count runs in the same Serializable transaction as the insert, so sends
+  // racing each other can't all slip in under the limit: the one that loses
+  // is run again and counts what the winner wrote.
+  const attempt = () =>
+    db.$transaction(
+      async (tx) => {
+        const recent = await tx.message.count({
+          where: {
+            authorId: userId,
+            createdAt: { gt: new Date(now.getTime() - MESSAGE_BURST_WINDOW_MS) },
+          },
+        });
+        if (recent >= MESSAGE_BURST_LIMIT) throw new BurstLimited();
+
+        const before = await tx.conversation.findUnique({
+          where: { userId },
+          select: { lastVolunteerMessageAt: true, staffReadAt: true },
+        });
+        const stamp = { lastMessageAt: now, lastVolunteerMessageAt: now };
+        const conversation = await tx.conversation.upsert({
+          where: { userId },
+          create: { userId, ...stamp },
+          update: stamp,
+          select: { id: true },
+        });
+        const row = await tx.message.create({
+          data: {
+            conversationId: conversation.id,
+            authorId: userId,
+            fromStaff: false,
+            body: cleaned.body,
+            createdAt: now,
+          },
+          select: messageSelect,
+        });
+        return {
+          message: toThreadMessage(row),
+          alreadyWaiting: before ? isUnreadByStaff(before) : false,
+        };
+      },
+      { isolationLevel: "Serializable" }
+    );
 
   let message: ThreadMessage;
   let alreadyWaiting: boolean;
   try {
-    ({ message, alreadyWaiting } = await db.$transaction(async (tx) => {
-      const before = await tx.conversation.findUnique({
-        where: { userId },
-        select: { lastVolunteerMessageAt: true, staffReadAt: true },
-      });
-      const stamp = { lastMessageAt: now, lastVolunteerMessageAt: now };
-      const conversation = await tx.conversation.upsert({
-        where: { userId },
-        create: { userId, ...stamp },
-        update: stamp,
-        select: { id: true },
-      });
-      const row = await tx.message.create({
-        data: {
-          conversationId: conversation.id,
-          authorId: userId,
-          fromStaff: false,
-          body: cleaned.body,
-          createdAt: now,
-        },
-        select: messageSelect,
-      });
-      return {
-        message: toThreadMessage(row),
-        alreadyWaiting: before ? isUnreadByStaff(before) : false,
-      };
-    }));
+    try {
+      ({ message, alreadyWaiting } = await attempt());
+    } catch (error) {
+      if (!isSerializationFailure(error)) throw error;
+      ({ message, alreadyWaiting } = await attempt());
+    }
   } catch (error) {
+    // Over the limit - or still losing races after a second go, which only
+    // happens to someone sending several at the same instant.
+    if (error instanceof BurstLimited || isSerializationFailure(error)) {
+      return { error: TOO_MANY_AT_ONCE };
+    }
     console.error("sendVolunteerMessage failed:", error);
     return { error: SOMETHING_WENT_WRONG };
   }
