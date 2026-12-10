@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   applicationDecisionEmail,
   applicationReceivedEmail,
+  messageFromKitchenEmail,
+  messageFromVolunteerEmail,
   passwordChangedEmail,
   passwordResetEmail,
+  shiftReminderEmail,
   verificationEmail,
 } from "./email-templates";
 
@@ -110,5 +113,73 @@ describe("applicationDecisionEmail", () => {
     expect(
       applicationDecisionEmail(null, "APPROVED", BASE).content.paragraphs[0],
     ).toBe("Kia ora,");
+  });
+});
+
+describe("shiftReminderEmail", () => {
+  it("names the day and the shift, and links to their shifts", () => {
+    const { subject, content } = shiftReminderEmail(
+      "Aroha",
+      "Friday, 11 December",
+      ["Breakfast, 6:30am – 9am"],
+      `${BASE}/shifts`,
+    );
+    expect(subject).toMatch(/your shift is tomorrow/i);
+    expect(content.paragraphs[0]).toBe("Kia ora Aroha,");
+    expect(content.paragraphs).toContain("Breakfast, 6:30am – 9am");
+    expect(content.paragraphs.join(" ")).toContain("Friday, 11 December");
+    expect(content.cta?.url).toBe(`${BASE}/shifts`);
+  });
+
+  it("lists every shift when there is more than one", () => {
+    const { subject, content } = shiftReminderEmail(
+      null,
+      "Friday, 11 December",
+      ["Breakfast, 6:30am – 9am", "Dinner, 4pm – 7pm"],
+      `${BASE}/shifts`,
+    );
+    expect(subject).toMatch(/your 2 shifts tomorrow/i);
+    expect(content.paragraphs[0]).toBe("Kia ora,");
+    expect(content.paragraphs).toEqual(
+      expect.arrayContaining(["Breakfast, 6:30am – 9am", "Dinner, 4pm – 7pm"]),
+    );
+  });
+});
+
+describe("message emails", () => {
+  it("quotes the kitchen's message to the volunteer and sends them to reply in the app", () => {
+    const { content } = messageFromKitchenEmail(
+      "Aroha",
+      "Amanda from the kitchen team",
+      "Hemi can cover Friday.",
+      `${BASE}/messages`,
+    );
+    expect(content.paragraphs).toContain("Amanda from the kitchen team wrote:");
+    expect(content.paragraphs).toContain('"Hemi can cover Friday."');
+    expect(content.cta?.url).toBe(`${BASE}/messages`);
+  });
+
+  it("tells the team who wrote in and links straight to the conversation", () => {
+    const { subject, content } = messageFromVolunteerEmail(
+      "Amanda",
+      "Aroha Williams",
+      "I've come down with a cold.",
+      `${BASE}/staff/messages/u1`,
+    );
+    expect(subject).toBe("New message from Aroha Williams - Te Pūaroha");
+    expect(content.paragraphs[0]).toBe("Kia ora Amanda,");
+    expect(content.cta?.url).toBe(`${BASE}/staff/messages/u1`);
+  });
+
+  it("quotes only the start of a very long message", () => {
+    const { content } = messageFromVolunteerEmail(
+      null,
+      "Aroha Williams",
+      "a".repeat(5000),
+      `${BASE}/staff/messages/u1`,
+    );
+    const quoted = content.paragraphs.find((p) => p.startsWith('"a'));
+    expect(quoted!.length).toBeLessThan(700);
+    expect(quoted!.endsWith('…"')).toBe(true);
   });
 });

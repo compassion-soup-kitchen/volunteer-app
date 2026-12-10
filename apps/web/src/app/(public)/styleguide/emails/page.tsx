@@ -12,8 +12,11 @@ import {
 import {
   applicationDecisionEmail,
   applicationReceivedEmail,
+  messageFromKitchenEmail,
+  messageFromVolunteerEmail,
   passwordChangedEmail,
   passwordResetEmail,
+  shiftReminderEmail,
   verificationEmail,
   type EmailTemplate,
 } from "@/lib/email-templates";
@@ -90,6 +93,39 @@ function getSamples(): EmailSample[] {
       title: "Application declined",
       note: "Decision email when staff decline an application.",
       template: applicationDecisionEmail(sampleFirstName, "DECLINED", base),
+    },
+    {
+      slug: "shift-reminder",
+      title: "Shift reminder",
+      note: "The day-before reminder, for volunteers without the phone app (the app gets a push instead).",
+      template: shiftReminderEmail(
+        sampleFirstName,
+        "Friday, 11 December",
+        ["Breakfast, 6:30am – 9am"],
+        `${base}/shifts`
+      ),
+    },
+    {
+      slug: "message-from-kitchen",
+      title: "Message from the kitchen team",
+      note: "Sent when staff reply to a volunteer who doesn't have the phone app.",
+      template: messageFromKitchenEmail(
+        sampleFirstName,
+        "Amanda from the kitchen team",
+        "Kia ora Aroha - thanks for letting us know. Hemi can cover Friday, so rest up and we'll see you next week.",
+        `${base}/messages`
+      ),
+    },
+    {
+      slug: "message-from-volunteer",
+      title: "Message from a volunteer",
+      note: "Sent to the kitchen team when a conversation first needs attention.",
+      template: messageFromVolunteerEmail(
+        "Amanda",
+        sampleName,
+        "Kia ora, I've come down with a cold and don't want to pass it on. Could someone cover my Friday breakfast shift?",
+        `${base}/staff/messages/sample`
+      ),
     },
   ];
 }

@@ -94,6 +94,68 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
   }
 }
 
+const RESEND_BATCH_ENDPOINT = "https://api.resend.com/emails/batch";
+/** Resend's ceiling for one batch request. */
+const MAX_EMAILS_PER_BATCH = 100;
+
+/**
+ * Sends several different emails in as few requests as possible, through
+ * Resend's batch endpoint. Use it whenever one event mails more than one
+ * person - the day-before shift reminders, a message alert to the whole
+ * kitchen team - because Resend rate-limits individual sends to a couple a
+ * second and a burst of single requests gets most of itself refused.
+ *
+ * Returns how many emails Resend accepted. Never throws; like `sendEmail` it
+ * skips quietly when email isn't configured.
+ */
+export async function sendEmailBatch(inputs: SendEmailInput[]): Promise<number> {
+  if (inputs.length === 0) return 0;
+  if (inputs.length === 1) {
+    const result = await sendEmail(inputs[0]);
+    return result.ok ? 1 : 0;
+  }
+
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM;
+  // Let `sendEmail` own the "not configured" warning so it is logged once.
+  if (!apiKey || !from) {
+    await sendEmail(inputs[0]);
+    return 0;
+  }
+
+  let accepted = 0;
+  for (let i = 0; i < inputs.length; i += MAX_EMAILS_PER_BATCH) {
+    const batch = inputs.slice(i, i + MAX_EMAILS_PER_BATCH);
+    try {
+      const res = await fetch(RESEND_BATCH_ENDPOINT, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(
+          batch.map((input) => ({
+            from,
+            to: Array.isArray(input.to) ? input.to : [input.to],
+            subject: input.subject,
+            html: input.html,
+            ...(input.text ? { text: input.text } : {}),
+          }))
+        ),
+      });
+      if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        console.error(`Resend batch request failed (${res.status}): ${detail}`);
+        continue;
+      }
+      accepted += batch.length;
+    } catch (error) {
+      console.error("Resend batch request error:", error);
+    }
+  }
+  return accepted;
+}
+
 /** Content for a simple branded Te Pūaroha email. */
 export type BrandedEmail = {
   /** Inbox preview line; rendered invisibly at the top of the HTML body. */

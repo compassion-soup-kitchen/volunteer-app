@@ -181,6 +181,24 @@ export function endOfDayExclusiveInAppZone(value: DateOnly): Date {
 }
 
 /**
+ * The instant a wall-clock time (`HH:mm`) falls at on a calendar day in the
+ * kitchen's timezone - "4pm on the 12th" as a real moment.
+ *
+ * Not "the start of the day plus sixteen hours": on the two days a year
+ * daylight saving changes, the day is 23 or 25 hours long and that sum lands
+ * an hour out for everything after the changeover.
+ */
+export function instantInAppZone(value: DateOnly, time: string): Date {
+  const [hours, minutes] = time.split(":").map(Number);
+  const asIfUtc = parseDateOnly(value).getTime() + (hours * 60 + minutes) * 60_000;
+
+  // Same two-step settle as `startOfDayInAppZone`: measure the offset at a
+  // first guess, then again at the instant that guess points to.
+  const firstGuess = new Date(asIfUtc - appZoneOffsetMs(new Date(asIfUtc)));
+  return new Date(asIfUtc - appZoneOffsetMs(firstGuess));
+}
+
+/**
  * Formats a real timestamp as the calendar day it fell on in the kitchen's
  * timezone. The counterpart to `formatDateOnly`, which is for stored days.
  */

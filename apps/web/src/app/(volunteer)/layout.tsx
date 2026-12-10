@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { hasUnreadFromKitchen } from "@/lib/data/messages";
 import { loadSessionAccess } from "@/lib/data/session-account";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/skip-link";
 import { VolunteerNav } from "./volunteer-nav";
@@ -36,11 +37,14 @@ export default async function VolunteerLayout({
     redirect("/staff/dashboard");
   }
   const user = { ...session.user, role: access.role };
+  const unreadMessages = session.user.id
+    ? await hasUnreadFromKitchen(session.user.id)
+    : false;
 
   return (
     <div className="flex min-h-dvh flex-col bg-background pb-16 sm:pb-0">
       <SkipLink />
-      <VolunteerNav user={user} />
+      <VolunteerNav user={user} unreadMessages={unreadMessages} />
       {/* Editorial column on mobile, opening out to the full width on desktop */}
       <main
         id={MAIN_CONTENT_ID}

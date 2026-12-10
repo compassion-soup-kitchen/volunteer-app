@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/brand/wordmark";
 import {
+  RiChat3Line,
+  RiChat3Fill,
   RiHome5Line,
   RiHome5Fill,
   RiCalendarLine,
   RiCalendarFill,
-  RiTimeLine,
-  RiTimeFill,
   RiGraduationCapLine,
   RiGraduationCapFill,
   RiUserLine,
@@ -24,25 +24,35 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/dashboard", label: "Home", icon: RiHome5Line, iconActive: RiHome5Fill },
   { href: "/shifts", label: "Shifts", icon: RiCalendarLine, iconActive: RiCalendarFill },
-  { href: "/hours", label: "Impact", icon: RiTimeLine, iconActive: RiTimeFill },
+  // Messages took the tab Impact used to hold: reaching a person matters more
+  // day to day than a tally, which is still one tap away from Home.
+  { href: "/messages", label: "Messages", icon: RiChat3Line, iconActive: RiChat3Fill },
   { href: "/training", label: "Training", icon: RiGraduationCapLine, iconActive: RiGraduationCapFill },
   { href: "/profile", label: "Profile", icon: RiUserLine, iconActive: RiUserFill },
 ];
 
 export function VolunteerNav({
   user,
+  unreadMessages = false,
 }: {
   user: { name?: string | null; email?: string | null };
+  /** The kitchen team has written something they haven't opened. */
+  unreadMessages?: boolean;
 }) {
   const pathname = usePathname();
+  /** Only the Messages tab carries a dot, and only while a reply is waiting. */
+  const hasDot = (href: string) => unreadMessages && href === "/messages";
 
   return (
     <>
       {/* Top bar — quiet editorial masthead */}
       <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
-          <Link href="/dashboard" aria-label="Te Pūaroha dashboard">
-            <Wordmark className="h-6" />
+          {/* The lockup is nearly ten times as wide as it is tall. Left to
+              shrink it squashes rather than scales, so it holds its shape
+              and steps down in height on phones too narrow for the full size. */}
+          <Link href="/dashboard" aria-label="Te Pūaroha dashboard" className="shrink-0">
+            <Wordmark className="h-4 min-[360px]:h-5 sm:h-6" />
           </Link>
 
           {/* Desktop nav links — text-only, active carries a red underline */}
@@ -63,6 +73,7 @@ export function VolunteerNav({
                   )}
                 >
                   {item.label}
+                  {hasDot(item.href) ? <UnreadDot className="absolute top-0.5 -right-2.5" /> : null}
                 </Link>
               );
             })}
@@ -105,13 +116,29 @@ export function VolunteerNav({
                     : "font-medium text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className="size-5" />
+                <span className="relative">
+                  <Icon className="size-5" />
+                  {hasDot(item.href) ? <UnreadDot className="absolute -top-0.5 -right-1" /> : null}
+                </span>
                 <span>{item.label}</span>
               </Link>
             );
           })}
         </div>
       </nav>
+    </>
+  );
+}
+
+/** The red dot on the Messages tab, with its meaning spelled out for screen readers. */
+function UnreadDot({ className }: { className?: string }) {
+  return (
+    <>
+      <span
+        aria-hidden
+        className={cn("size-2 rounded-full bg-primary ring-2 ring-background", className)}
+      />
+      <span className="sr-only"> (new message)</span>
     </>
   );
 }

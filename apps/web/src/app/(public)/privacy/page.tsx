@@ -85,7 +85,7 @@ export default function PrivacyPage() {
           How we look after your information
         </SectionHeading>
         <p className="mt-5 text-sm text-muted-foreground">
-          Last updated July 2026 · Compassion Soup Kitchen · Te Pūaroha
+          Last updated December 2026 · Compassion Soup Kitchen · Te Pūaroha
         </p>
 
         <div className="mt-8 space-y-4">
@@ -157,6 +157,11 @@ export default function PrivacyPage() {
                   the training you complete.
                 </>,
                 <>
+                  <strong className="font-medium text-foreground">Messages.</strong>{" "}
+                  What you write to the kitchen team through the app, and what
+                  they write back.
+                </>,
+                <>
                   <strong className="font-medium text-foreground">Documents and agreements.</strong>{" "}
                   Agreements you sign in the app (including your drawn
                   signature) and any documents uploaded as part of your
@@ -194,7 +199,9 @@ export default function PrivacyPage() {
               Access is deliberately narrow. Only the kitchen&apos;s
               coordinators and administrators can see volunteer records, and
               they see them because managing the programme is their job. Other
-              volunteers cannot see your personal details.
+              volunteers cannot see your personal details. Messages you send
+              through the app go to that same team, who share one inbox so
+              whoever is on can reply.
             </P>
             <P>
               We don&apos;t sell your information or share it with third

@@ -25,6 +25,8 @@ import type {
   AnnouncementSummary,
 } from "@/lib/data/announcements";
 import type { EventSummary } from "@/lib/data/events";
+import type { ThreadMessage, VolunteerThread } from "@/lib/data/messages";
+import { firstNameOf } from "@/lib/messages";
 import type {
   LeavePreview,
   LeaveOverview,
@@ -329,5 +331,27 @@ export function serializeLeavePreview(preview: LeavePreview) {
       serviceAreaName: shift.serviceAreaName,
       isRegular: shift.isRegular,
     })),
+  };
+}
+
+// ─── Messages ───────────────────────────────────────────
+
+export function serializeThreadMessage(message: ThreadMessage) {
+  return {
+    id: message.id,
+    body: message.body,
+    fromStaff: message.fromStaff,
+    // A first name only: the app shows "Amanda", the thread is with the team.
+    // Null on their own messages, and on a reply whose author has since left.
+    authorName: message.fromStaff ? firstNameOf(message.authorName) : null,
+    createdAt: message.createdAt.toISOString(),
+  };
+}
+
+export function serializeThread(thread: VolunteerThread) {
+  return {
+    canMessage: thread.canMessage,
+    unread: thread.unread,
+    messages: thread.messages.map(serializeThreadMessage),
   };
 }

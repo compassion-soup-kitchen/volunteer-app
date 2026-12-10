@@ -15,7 +15,9 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
+  RiChat3Line,
   RiDashboardLine,
+  RiEqualizerLine,
   RiTeamLine,
   RiGroupLine,
   RiFileListLine,
@@ -36,13 +38,22 @@ import {
 import { cn } from "@/lib/utils";
 import { useEffect, useId, useState } from "react";
 
-type NavItem = { href: string; label: string; icon: typeof RiDashboardLine };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: typeof RiDashboardLine;
+  /** A count worth a glance - unread messages. Hidden at zero. */
+  badge?: number;
+};
 type NavGroup = { label: string | null; items: NavItem[] };
 
 export function StaffNav({
   user,
+  unreadMessages = 0,
 }: {
   user: { name?: string | null; role: string };
+  /** Conversations holding something no one on the team has opened. */
+  unreadMessages?: number;
 }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -89,9 +100,11 @@ export function StaffNav({
     {
       label: "Kōrero · Comms",
       items: [
+        { href: "/staff/messages", label: "Messages", icon: RiChat3Line, badge: unreadMessages },
         { href: "/staff/announcements", label: "Announcements", icon: RiMegaphoneLine },
         { href: "/staff/documents", label: "Documents", icon: RiFileTextLine },
         { href: "/staff/reports", label: "Reports", icon: RiBarChartBoxLine },
+        { href: "/staff/settings", label: "Settings", icon: RiEqualizerLine },
       ],
     },
   ];
@@ -103,8 +116,23 @@ export function StaffNav({
         <div className="flex h-14 items-center justify-between px-4">
           <div className="flex items-center gap-3">
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Open navigation">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="relative"
+                aria-label={
+                  unreadMessages > 0
+                    ? `Open navigation (${unreadMessages} unread ${unreadMessages === 1 ? "message" : "messages"})`
+                    : "Open navigation"
+                }
+              >
                 <RiMenuLine className="size-5" />
+                {unreadMessages > 0 ? (
+                  <span
+                    aria-hidden
+                    className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-background"
+                  />
+                ) : null}
               </Button>
             </SheetTrigger>
             <Link href="/staff/dashboard" aria-label="Te Pūaroha dashboard">
@@ -240,7 +268,13 @@ function SidebarPanel({
                           )}
                         />
                         <item.icon className="size-4 shrink-0" />
-                        {item.label}
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        {item.badge ? (
+                          <span className="rounded-full bg-sidebar-primary px-1.5 py-px text-xs font-semibold text-sidebar-primary-foreground tabular-nums">
+                            {item.badge > 99 ? "99+" : item.badge}
+                            <span className="sr-only"> unread</span>
+                          </span>
+                        ) : null}
                       </Link>
                     </li>
                   );

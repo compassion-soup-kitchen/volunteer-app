@@ -16,6 +16,7 @@ import {
   isTodayInAppZone,
   parseDateOnly,
   safeParseDateOnly,
+  instantInAppZone,
   startOfDayInAppZone,
   startOfMonthInAppZone,
   startOfMonthOf,
@@ -388,5 +389,43 @@ describe("formatTimestampInAppZone", () => {
         year: "numeric",
       })
     ).toBe("1 July 2026");
+  });
+});
+
+describe("instantInAppZone", () => {
+  it("places a wall-clock time on a winter day (UTC+12)", () => {
+    expect(instantInAppZone("2026-07-01", "16:00").toISOString()).toBe(
+      "2026-07-01T04:00:00.000Z"
+    );
+  });
+
+  it("places a wall-clock time on a summer day (UTC+13)", () => {
+    expect(instantInAppZone("2026-12-10", "16:00").toISOString()).toBe(
+      "2026-12-10T03:00:00.000Z"
+    );
+  });
+
+  // 27 Sept 2026: clocks jump 2am -> 3am, so the afternoon is already UTC+13
+  // even though the day began at UTC+12.
+  it("uses the new offset after daylight saving starts that morning", () => {
+    expect(instantInAppZone("2026-09-27", "16:00").toISOString()).toBe(
+      "2026-09-27T03:00:00.000Z"
+    );
+    expect(instantInAppZone("2026-09-27", "01:30").toISOString()).toBe(
+      "2026-09-26T13:30:00.000Z"
+    );
+  });
+
+  // 5 April 2026: clocks fall back 3am -> 2am, so the afternoon is UTC+12.
+  it("uses the new offset after daylight saving ends that morning", () => {
+    expect(instantInAppZone("2026-04-05", "16:00").toISOString()).toBe(
+      "2026-04-05T04:00:00.000Z"
+    );
+  });
+
+  it("agrees with startOfDayInAppZone at midnight", () => {
+    for (const day of ["2026-07-01", "2026-01-15", "2026-09-27", "2026-04-05"]) {
+      expect(instantInAppZone(day, "00:00")).toEqual(startOfDayInAppZone(day));
+    }
   });
 });
