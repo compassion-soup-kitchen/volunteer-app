@@ -8,5 +8,6 @@ export default function AuthLayout() {
   // Already signed in — send them to the app.
   if (user) return <Redirect href="/" />;
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  // Every auth screen opens on the ink masthead (AuthScreen), in both themes.
+  return <Stack screenOptions={{ headerShown: false, statusBarStyle: 'light' }} />;
 }

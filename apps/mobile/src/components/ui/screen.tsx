@@ -1,5 +1,3 @@
-import { useIsFocused } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
@@ -21,6 +19,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Kowhaiwhai } from '@/components/brand';
 import { Layout, Spacing } from '@/constants/theme';
+import { useStackStatusBar } from '@/hooks/use-stack-status-bar';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ScreenProps = {
@@ -78,7 +77,7 @@ export function Screen({
   contentStyle,
   onEndReached,
 }: ScreenProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
 
@@ -98,10 +97,8 @@ export function Screen({
     transform: [{ translateY: Math.min(0, scrollOffset.value + insets.top) }],
   }));
 
-  // Light status bar over the hero. Measured to where the hero's bottom fade
-  // starts (the last quarter dissolves into the paper canvas), and only while
-  // this screen is focused: tab screens stay mounted when you switch away.
-  const focused = useIsFocused();
+  // Light status bar over the hero, measured to where the hero's bottom fade
+  // starts (the last quarter dissolves into the paper canvas).
   const [heroUnderStatusBar, setHeroUnderStatusBar] = useState(true);
   useAnimatedReaction(
     // Before the hero is measured it is at rest, so under the status bar.
@@ -111,7 +108,7 @@ export function Screen({
     },
     [headerHeight, insets.top],
   );
-  const heroStatusBar = header && focused && heroUnderStatusBar ? <StatusBar style="light" /> : null;
+  useStackStatusBar(header && heroUnderStatusBar ? 'light' : isDark ? 'light' : 'dark');
 
   // Infinite paging. The reaction keys on the content height while near the
   // end, so it fires once per height rather than on every scroll frame - and
@@ -177,7 +174,6 @@ export function Screen({
   if (!scroll) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {heroStatusBar}
         {watermark}
         {heroHeader}
         {padded}
@@ -219,18 +215,10 @@ export function Screen({
     </Animated.ScrollView>
   );
 
-  if (!motif) {
-    return (
-      <>
-        {heroStatusBar}
-        {list}
-      </>
-    );
-  }
+  if (!motif) return list;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {heroStatusBar}
       {watermark}
       {list}
     </View>

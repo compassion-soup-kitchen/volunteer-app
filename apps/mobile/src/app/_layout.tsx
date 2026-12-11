@@ -14,7 +14,6 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -48,7 +47,7 @@ function buildNavTheme(scheme: ThemeName) {
 }
 
 function RootNavigator() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   return (
     <Stack
       screenOptions={{
@@ -59,6 +58,10 @@ function RootNavigator() {
         // Chevron only - never surface the previous route's raw name (e.g. "(tabs)").
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: colors.background },
+        // Built with the iOS 27 SDK, only a view controller can style the status
+        // bar, so it is a screen option rather than expo-status-bar. Screens over
+        // a dark hero override it (see useStackStatusBar).
+        statusBarStyle: isDark ? 'light' : 'dark',
       }}>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -123,10 +126,9 @@ function RootNavigator() {
 }
 
 function ThemedRoot({ children }: { children: ReactNode }) {
-  const { scheme, isDark } = useTheme();
+  const { scheme } = useTheme();
   return (
     <ThemeProvider value={buildNavTheme(scheme)}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
       {children}
     </ThemeProvider>
   );

@@ -10,6 +10,7 @@ import {
   type NativeSyntheticEvent,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   TextInput,
   View,
 } from 'react-native';
@@ -18,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState, Icon, PageHeader, Skeleton, Text } from '@/components/ui';
 import { Layout, Radius, Spacing, Typography } from '@/constants/theme';
 import { announce } from '@/hooks/use-announce';
+import { useStackStatusBar } from '@/hooks/use-stack-status-bar';
 import { useTheme } from '@/hooks/use-theme';
 import {
   draftProblem,
@@ -93,9 +95,11 @@ function ThreadSkeleton() {
 }
 
 export default function MessagesScreen() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
+  // Not a <Screen>, so it claims the shared status bar itself (see useStackStatusBar).
+  useStackStatusBar(isDark ? 'light' : 'dark');
   const qc = useQueryClient();
 
   const { data, isLoading, isError, refetch, isRefetching } = useQuery({
@@ -128,7 +132,7 @@ export default function MessagesScreen() {
   // Keep the newest message in view: when the thread opens, when one arrives
   // while they are at the end, and when the keyboard shrinks the page. Someone
   // who has scrolled back to reread is left where they are.
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const nearEnd = useRef(true);
   const opened = useRef(false);
   function followLatest() {

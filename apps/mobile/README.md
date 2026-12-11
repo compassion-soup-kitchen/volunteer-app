@@ -1,7 +1,7 @@
 # Compassion Volunteers — mobile app
 
 The volunteer-facing mobile companion to the Compassion / Te Pūaroha web app. Built with
-**Expo (SDK 56) + Expo Router + React Native + TypeScript**. Mobile-first, warm, with Te Reo
+**Expo (SDK 58) + Expo Router + React Native + TypeScript**. Mobile-first, warm, with Te Reo
 Māori woven through, mirroring the brand of the [web app](../web).
 
 ## Status
