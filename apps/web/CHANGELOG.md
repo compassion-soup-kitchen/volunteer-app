@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.17.0](https://github.com/compassion-soup-kitchen/volunteer-app/compare/v1.16.0...v1.17.0) (2026-12-11)
+
+
+### Features
+
+* day-before shift reminders and a shared team inbox for messages ([914b9b7](https://github.com/compassion-soup-kitchen/volunteer-app/commit/914b9b76baf8c186e4e432dd08566608f1c6a0ea))
+* day-before shift reminders and a shared team inbox for volunteer messages ([2266781](https://github.com/compassion-soup-kitchen/volunteer-app/commit/22667810e0b7c32a846445b02693621d94953dec))
+
+
+### Bug Fixes
+
+* **messages:** count the burst limit inside the send transaction ([03a7490](https://github.com/compassion-soup-kitchen/volunteer-app/commit/03a7490bbc518a0462a497994ae3e9aee44bf6a3))
+* **notify:** count a push as sent only when Expo accepted it ([550c015](https://github.com/compassion-soup-kitchen/volunteer-app/commit/550c0156fd44fba31500f1a2bfe18dce9e9e0306))
+
 ## [1.16.0](https://github.com/compassion-soup-kitchen/volunteer-app/compare/v1.15.2...v1.16.0) (2026-11-12)
 
 
