@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, View } from 'react-native';
 
 import { Button, ProgressBar, Text } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -70,7 +70,7 @@ export function ApplicationWizard({
   onSubmitted: () => void;
 }) {
   const toast = useToast();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<ApplicationDraft>(EMPTY_DRAFT);

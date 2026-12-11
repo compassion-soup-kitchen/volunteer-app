@@ -1,4 +1,3 @@
-import { StatusBar } from 'expo-status-bar';
 import { type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ReduceMotion } from 'react-native-reanimated';
@@ -38,10 +37,6 @@ export function AuthScreen({ overline, title, subtitle, children }: AuthScreenPr
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* The masthead is ink in both themes, so the status bar is always light.
-          Each auth screen sets it, so popping back to one keeps it right. */}
-      <StatusBar style="light" />
-
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"

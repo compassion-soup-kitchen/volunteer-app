@@ -13,7 +13,7 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { router, type Href } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
@@ -38,6 +38,9 @@ async function obtainPushToken(): Promise<string | null> {
     // The channel must exist before the Android 13+ permission prompt.
     await Notifications.setNotificationChannelAsync('default', {
       name: 'General',
+      // The enum is exported (tsc checks it), but eslint-plugin-import can't
+      // follow the `export *` to expo-notifications' compiled enum file.
+      // eslint-disable-next-line import/namespace
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
@@ -57,6 +60,7 @@ async function obtainPushToken(): Promise<string | null> {
 }
 
 export function PushNotifications() {
+  const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const lastResponse = Notifications.useLastNotificationResponse();
@@ -88,7 +92,7 @@ export function PushNotifications() {
     if (typeof url === 'string' && url.startsWith('/')) {
       router.push(url as Href);
     }
-  }, [lastResponse]);
+  }, [lastResponse, router]);
 
   return null;
 }

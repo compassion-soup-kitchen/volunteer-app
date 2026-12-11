@@ -64,6 +64,9 @@
           "defaultChannel": "default"
         }
       ],
+      "expo-font",
+      "expo-image",
+      "expo-web-browser",
       "./plugins/with-ios-pod-deployment-target"
     ],
     "experiments": {
