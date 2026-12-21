@@ -55,7 +55,15 @@ describe("HoursChart", () => {
     const fills = [...container.querySelectorAll("[aria-hidden] > div")].map(
       (fill) => (fill as HTMLElement).style.width
     );
-    expect(fills).toEqual(["100%", `${(4 / 11.25) * 100}%`, "0%", "0%", "0%"]);
+    // The CSSOM may round a long percentage, so compare that one as a number.
+    expect(fills).toEqual([
+      "100%",
+      expect.stringMatching(/^[\d.]+%$/),
+      "0%",
+      "0%",
+      "0%",
+    ]);
+    expect(parseFloat(fills[1])).toBeCloseTo((4 / 11.25) * 100, 3);
   });
 
   it("draws empty wells rather than dividing by zero when nothing was worked", () => {
