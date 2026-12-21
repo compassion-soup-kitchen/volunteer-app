@@ -10,6 +10,9 @@ packages:
 overrides:
   react: 19.3.0
   react-dom: 19.3.0
+  # Security floor for a transitive dep the Coolify scanner flags in the
+  # runtime image: js-yaml 4.x quadratic CPU on merge keys, fixed in 4.3.2.
+  js-yaml@^4: ^4.3.2
 
 allowBuilds:
   '@prisma/client': true
