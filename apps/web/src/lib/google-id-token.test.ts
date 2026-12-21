@@ -341,15 +341,17 @@ describe("verifyGoogleIdToken", () => {
   // The key set is a module-level cache: refetching Google's keys per request
   // would turn every sign-in into an outbound round trip.
   it("builds the remote key set once, from Google's certs endpoint", async () => {
+    // A fresh module, so the cache starts empty whichever tests ran before.
+    vi.resetModules();
+    createRemoteJWKSetMock.mockClear();
+    const { verifyGoogleIdToken: verify } = await import("./google-id-token");
     jwtVerifyMock.mockResolvedValue({ payload: verifiedPayload });
-    await verifyGoogleIdToken("first");
-    const after = createRemoteJWKSetMock.mock.calls.length;
 
-    await verifyGoogleIdToken("second");
-    await verifyGoogleIdToken("third");
+    await verify("first");
+    await verify("second");
+    await verify("third");
 
-    expect(after).toBe(1);
-    expect(createRemoteJWKSetMock.mock.calls.length).toBe(after);
+    expect(createRemoteJWKSetMock).toHaveBeenCalledTimes(1);
     // The trust anchor for the whole flow - worth pinning down.
     expect(createRemoteJWKSetMock.mock.calls[0][0].toString()).toBe(
       "https://www.googleapis.com/oauth2/v3/certs"
