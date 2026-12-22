@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { ScrollView, type ScrollViewInstance, View } from 'react-native';
+import { type ScrollViewInstance, View } from 'react-native';
 
-import { Button, ProgressBar, Text } from '@/components/ui';
+import { Button, FadingScrollView, ProgressBar, Text } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useToast } from '@/providers/toast-provider';
 import { submitApplication } from '@/services/application-service';
@@ -109,7 +109,7 @@ export function ApplicationWizard({
   const isLast = step === STEPS.length - 1;
 
   return (
-    <ScrollView
+    <FadingScrollView
       ref={scrollRef}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
@@ -171,6 +171,6 @@ export function ApplicationWizard({
           )}
         </View>
       </View>
-    </ScrollView>
+    </FadingScrollView>
   );
 }

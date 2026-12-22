@@ -7,8 +7,6 @@ import { Linking, Platform } from 'react-native';
 export const VENUE = {
   /** The full address, for detail sheets and the next-shift hero */
   address: '132 Tory Street, Te Aro, Pōneke',
-  /** The short form beside a time in a list row */
-  short: 'Tory Street',
   /** What a maps app is asked to find */
   mapsQuery: 'Compassion Soup Kitchen, 132 Tory Street, Wellington',
 } as const;

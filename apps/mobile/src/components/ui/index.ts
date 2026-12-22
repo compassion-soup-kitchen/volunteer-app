@@ -13,6 +13,7 @@ export { IconChip } from './icon-chip';
 export { PageHeader } from './page-header';
 export { ProgressBar } from './progress-bar';
 export { Screen } from './screen';
+export { FadingScrollView, type FadingScrollViewProps } from './scroll-fade';
 export { SectionHeader } from './section-header';
 export { SheetBody } from './sheet-body';
 export { Skeleton, SkeletonCard } from './skeleton';

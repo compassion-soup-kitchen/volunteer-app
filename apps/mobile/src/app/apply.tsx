@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApplicationStatus } from '@/components/apply/application-status';
 import { ApplicationWizard } from '@/components/apply/application-wizard';
 import { Wordmark } from '@/components/brand';
-import { SkeletonCard, Text } from '@/components/ui';
+import { FadingScrollView, SkeletonCard, Text } from '@/components/ui';
 import { Layout, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { qk } from '@/lib/query-keys';
@@ -104,11 +104,11 @@ export default function ApplyScreen() {
 
             <View style={{ flex: 1 }}>
               {showStatus ? (
-                <ScrollView
+                <FadingScrollView
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={{ paddingBottom: Spacing.xl }}>
                   {content}
-                </ScrollView>
+                </FadingScrollView>
               ) : (
                 content
               )}

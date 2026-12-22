@@ -23,6 +23,7 @@ import { PushNotifications } from '@/components/push-notifications';
 import { Colors, type ThemeName } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { SYSTEM_EDGE_BLUR } from '@/lib/edge-blur';
 import { queryClient } from '@/lib/query-client';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 import { ToastProvider } from '@/providers/toast-provider';
@@ -51,7 +52,10 @@ function RootNavigator() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.background },
+        // From iOS 26 pages scroll beneath the bar and the system blurs them there.
+        ...(SYSTEM_EDGE_BLUR
+          ? { headerTransparent: true, scrollEdgeEffects: { top: 'soft' } }
+          : { headerStyle: { backgroundColor: colors.background } }),
         headerTitleStyle: { color: colors.text },
         headerTintColor: colors.primary,
         headerShadowVisible: false,

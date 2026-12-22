@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, Icon, type IconName, SectionHeader, TextField } from '@/components/ui';
+import { Button, Card, FadingScrollView, Icon, type IconName, SectionHeader, TextField } from '@/components/ui';
 import { type ThemeColor, Layout, Spacing } from '@/constants/theme';
 import { qk } from '@/lib/query-keys';
 import { useToast } from '@/providers/toast-provider';
@@ -97,7 +97,7 @@ export default function EditProfileScreen() {
         }}
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+        <FadingScrollView
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -150,7 +150,7 @@ export default function EditProfileScreen() {
 
             <Button title="Save changes" icon="checkmark" loading={save.isPending} onPress={() => save.mutate()} />
           </View>
-        </ScrollView>
+        </FadingScrollView>
       </KeyboardAvoidingView>
     </View>
   );
