@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, DateField, Divider, Icon, Skeleton, Text, TextField } from '@/components/ui';
+import { Button, Card, DateField, Divider, FadingScrollView, Icon, Skeleton, Text, TextField } from '@/components/ui';
 import { Layout, Spacing } from '@/constants/theme';
 import { useAnnounce } from '@/hooks/use-announce';
 import { formatShiftDate, formatTimeRange } from '@/lib/format';
@@ -129,7 +129,7 @@ function LeaveForm({ id, existing, today }: { id: string | null; existing: Leave
         }}
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+        <FadingScrollView
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -242,7 +242,7 @@ function LeaveForm({ id, existing, today }: { id: string | null; existing: Leave
               onPress={() => save.mutate()}
             />
           </View>
-        </ScrollView>
+        </FadingScrollView>
       </KeyboardAvoidingView>
     </View>
   );

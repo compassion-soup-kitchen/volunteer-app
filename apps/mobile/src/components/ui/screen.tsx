@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { type ReactNode, use, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
   RefreshControl,
@@ -21,6 +22,10 @@ import { Kowhaiwhai } from '@/components/brand';
 import { Layout, Spacing } from '@/constants/theme';
 import { useStackStatusBar } from '@/hooks/use-stack-status-bar';
 import { useTheme } from '@/hooks/use-theme';
+import { SYSTEM_EDGE_BLUR } from '@/lib/edge-blur';
+import { scrollFadeGeometry } from '@/lib/scroll-fade';
+
+import { ScrollFade } from './scroll-fade';
 
 export type ScreenProps = {
   children: ReactNode;
@@ -62,7 +67,8 @@ export type ScreenProps = {
  * Standard screen wrapper: themed paper background, deterministic safe-area
  * insets, a comfortable max reading width centred on large screens, and
  * optional pull-to-refresh. Pass `motif` to bleed a soft kōwhaiwhai watermark
- * off the top-right, echoing the marketing site's editorial pages.
+ * off the top-right, echoing the marketing site's editorial pages. Content
+ * softens into a blur as it scrolls up under the header (see ScrollFade).
  */
 export function Screen({
   children,
@@ -80,6 +86,13 @@ export function Screen({
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const underNavBar = (use(HeaderHeightContext) ?? 0) > 0;
+  // Content runs beneath the transparent native bar, which blurs it itself.
+  const systemBlur = SYSTEM_EDGE_BLUR && underNavBar;
+  // Whether iOS insets the content past the status bar or transparent nav bar.
+  // Asked for here because the native tabs only switch it on once, as the page
+  // mounts, and miss a page that isn't in place yet.
+  const nativeInsets = underNavBar ? systemBlur : !insetTop;
 
   // Track the live scroll offset so a hero `header` can hold its position on
   // overscroll for a parallax effect.
@@ -188,8 +201,8 @@ export function Screen({
     <Animated.ScrollView
       ref={scrollRef}
       style={{ backgroundColor: motif ? 'transparent' : colors.background }}
-      contentInsetAdjustmentBehavior="never"
-      automaticallyAdjustContentInsets={false}
+      contentInsetAdjustmentBehavior={nativeInsets ? 'automatic' : 'never'}
+      automaticallyAdjustContentInsets={nativeInsets}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom }}
@@ -215,12 +228,39 @@ export function Screen({
     </Animated.ScrollView>
   );
 
-  if (!motif) return list;
+  const { statusBarHeight, restOffset } = scrollFadeGeometry({
+    underNavBar,
+    padsStatusBar: insetTop,
+    insetTop: insets.top,
+    nativeInsets: process.env.EXPO_OS === 'ios',
+  });
+
+  // Over a hero it waits for the footage to clear the status bar, in step with
+  // the status bar turning from light to dark.
+  const fade = systemBlur ? null : (
+    <ScrollFade
+      offset={scrollOffset}
+      startAt={restOffset + (header ? headerHeight * 0.75 : 0)}
+      statusBarHeight={statusBarHeight}
+    />
+  );
+
+  // No wrapper around the list, and the fade after it: the native tabs look for
+  // the page's scroll view (to scroll it to the top) down the chain of first views.
+  if (!motif) {
+    return (
+      <>
+        {list}
+        {fade}
+      </>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {watermark}
       {list}
+      {fade}
     </View>
   );
 }

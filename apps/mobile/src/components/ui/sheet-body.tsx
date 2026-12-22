@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Layout, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+import { FadingScrollView } from './scroll-fade';
 
 /** What iOS keeps visible above a fully expanded form sheet. */
 const SHEET_TOP_GAP = 10;
@@ -34,7 +36,7 @@ export function SheetBody({ children, footer }: SheetBodyProps) {
     // ScrollView collapses. Under the cap the ScrollView (which shrinks but
     // never grows) is exactly as tall as its content.
     <View style={{ backgroundColor: colors.background, maxHeight }}>
-      <ScrollView
+      <FadingScrollView
         style={{ flexGrow: 0 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -43,7 +45,7 @@ export function SheetBody({ children, footer }: SheetBodyProps) {
           paddingBottom: footer ? Spacing.xl : insets.bottom + Spacing.xxl,
         }}>
         <View style={{ width: '100%', maxWidth: Layout.maxContentWidth, alignSelf: 'center' }}>{children}</View>
-      </ScrollView>
+      </FadingScrollView>
 
       {footer ? (
         <View

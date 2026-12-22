@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, Icon, Skeleton, Text, TextField } from '@/components/ui';
+import { Button, Card, FadingScrollView, Icon, Skeleton, Text, TextField } from '@/components/ui';
 import { Layout, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { qk } from '@/lib/query-keys';
@@ -104,7 +104,7 @@ export default function DeleteAccountScreen() {
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
       behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
+      <FadingScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           gap: Spacing.xl,
@@ -221,7 +221,7 @@ export default function DeleteAccountScreen() {
             )}
           </>
         )}
-      </ScrollView>
+      </FadingScrollView>
     </KeyboardAvoidingView>
   );
 }

@@ -9,14 +9,13 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
-  ScrollView,
   type ScrollViewInstance,
   TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EmptyState, Icon, PageHeader, Skeleton, Text } from '@/components/ui';
+import { EmptyState, FadingScrollView, Icon, PageHeader, Skeleton, Text } from '@/components/ui';
 import { Layout, Radius, Spacing, Typography } from '@/constants/theme';
 import { announce } from '@/hooks/use-announce';
 import { useStackStatusBar } from '@/hooks/use-stack-status-bar';
@@ -200,8 +199,6 @@ export default function MessagesScreen() {
           paddingTop: insets.top + Spacing.sm,
           paddingBottom: Spacing.md,
           paddingHorizontal: Layout.screenPadding,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
           // Keeps the header's brushstroke from bleeding down over the thread.
           overflow: 'hidden',
         }}>
@@ -209,7 +206,7 @@ export default function MessagesScreen() {
           <PageHeader overline="Kōrero mai" title="Messages" illustration="korero" />
         </View>
       </View>
-      <ScrollView
+      <FadingScrollView
         ref={scroller}
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -272,7 +269,7 @@ export default function MessagesScreen() {
             </View>
           )}
         </View>
-      </ScrollView>
+      </FadingScrollView>
 
       {data ? (
         <View

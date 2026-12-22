@@ -4,7 +4,6 @@ import { CapacityMeter, availability, spotsLabel } from '@/components/capacity-m
 import { Badge, Button, Card, Icon, StatusBadge, Text } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { formatTimeRange } from '@/lib/format';
-import { VENUE } from '@/lib/venue';
 
 export type BrowseShiftCardProps = {
   areaName: string;
@@ -12,8 +11,6 @@ export type BrowseShiftCardProps = {
   endTime: string;
   signupCount: number;
   capacity: number;
-  /** Single-venue label shown beside the time (the kitchen at Tory Street). */
-  location?: string;
   signedUp: boolean;
   /** The day falls in the volunteer's leave - theirs to change, not to book. */
   onLeave?: boolean;
@@ -26,7 +23,7 @@ export type BrowseShiftCardProps = {
 
 /**
  * One open shift in the browse timeline. Reads top-down by what a volunteer
- * decides on: the area (serif), then when and where, then how many spots are
+ * decides on: the area (serif), then when, then how many spots are
  * left (seat meter + urgency-coloured label). The action sits to the right —
  * a native SwiftUI (Liquid Glass on iOS 26) Book button for open shifts, a calm
  * "Signed up" or "Full" marker otherwise.
@@ -40,7 +37,6 @@ export function BrowseShiftCard({
   endTime,
   signupCount,
   capacity,
-  location = VENUE.short,
   signedUp,
   onLeave = false,
   booking,
@@ -66,13 +62,6 @@ export function BrowseShiftCard({
           <Icon name="time-outline" size={14} color="textTertiary" />
           <Text variant="caption" color="textSecondary">
             {formatTimeRange(startTime, endTime)}
-          </Text>
-          <Text variant="caption" color="textTertiary">
-            ·
-          </Text>
-          <Icon name="location-outline" size={14} color="textTertiary" />
-          <Text variant="caption" color="textSecondary">
-            {location}
           </Text>
         </View>
 

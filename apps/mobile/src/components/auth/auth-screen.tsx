@@ -1,10 +1,10 @@
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Kowhaiwhai, Wordmark } from '@/components/brand';
-import { Text } from '@/components/ui';
+import { FadingScrollView, Text } from '@/components/ui';
 import { Duration, Layout, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -38,7 +38,10 @@ export function AuthScreen({ overline, title, subtitle, children }: AuthScreenPr
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+        <FadingScrollView
+          // The masthead's ink, so the light status bar stays readable over the page.
+          tint={colors.inkBleed}
+          statusBarHeight={insets.top}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + Spacing.xl }}>
@@ -98,7 +101,7 @@ export function AuthScreen({ overline, title, subtitle, children }: AuthScreenPr
               </Text>
             </Animated.View>
           </View>
-        </ScrollView>
+        </FadingScrollView>
       </KeyboardAvoidingView>
     </View>
   );
