@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.17.1](https://github.com/compassion-soup-kitchen/volunteer-app/compare/v1.17.0...v1.17.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **security:** raise vite to 8.4.4 and js-yaml 4.x to 4.3.3 ([7786d38](https://github.com/compassion-soup-kitchen/volunteer-app/commit/7786d38de18d1d4c2fcd2de63960b19c8ea8bf75))
+* **security:** raise vite to 8.4.4 and js-yaml 4.x to 4.3.3 ([9b17898](https://github.com/compassion-soup-kitchen/volunteer-app/commit/9b178983bf6e5c976d49c243a0140210abdc62c8))
+
 ## [1.17.0](https://github.com/compassion-soup-kitchen/volunteer-app/compare/v1.16.0...v1.17.0) (2026-12-21)
 
 
