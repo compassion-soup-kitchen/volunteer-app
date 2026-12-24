@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.18.0](https://github.com/compassion-soup-kitchen/volunteer-app/compare/v1.17.1...v1.18.0) (2026-12-24)
+
+
+### Features
+
+* **web:** report errors to PostHog, off until configured ([d5ccbfd](https://github.com/compassion-soup-kitchen/volunteer-app/commit/d5ccbfd2057114c77bca0e4425719c98620410ad))
+* **web:** report errors to PostHog, off until configured ([0e4b2e5](https://github.com/compassion-soup-kitchen/volunteer-app/commit/0e4b2e5039dac90d3ec810b137519fafc3c900aa))
+
 ## [1.17.1](https://github.com/compassion-soup-kitchen/volunteer-app/compare/v1.17.0...v1.17.1) (2026-12-22)
 
 
