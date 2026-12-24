@@ -107,7 +107,7 @@ export default function PrivacyPage() {
                 "We only collect what we need to run the volunteer programme safely and well.",
                 "Only the kitchen's coordinators and administrators can see your details.",
                 "We never sell your information, and we never use it for advertising.",
-                "Your information lives on the organisation's own infrastructure, not a third-party marketing platform.",
+                "Your information lives on the organisation's own infrastructure, with uploaded documents in private Cloudflare storage - never on a marketing platform.",
                 "You can ask to see what we hold about you, and ask us to correct it, at any time.",
               ]}
             />
@@ -134,8 +134,10 @@ export default function PrivacyPage() {
                   <strong className="font-medium text-foreground">Your account.</strong>{" "}
                   Your name and email address, and a password if you create one
                   (we store it securely hashed - we can never read it). If you
-                  sign in with Google, we receive your name and email address
-                  from Google, and nothing more.
+                  sign in with Google, we receive your name, email address and
+                  profile picture from Google. If you sign in with Apple, we
+                  receive your name and the email address you choose to share,
+                  which can be a private one that Apple makes for you.
                 </>,
                 <>
                   <strong className="font-medium text-foreground">Your application.</strong>{" "}
@@ -173,6 +175,14 @@ export default function PrivacyPage() {
                   theme preference. We don&apos;t use advertising or tracking
                   cookies.
                 </>,
+                <>
+                  <strong className="font-medium text-foreground">Error reports.</strong>{" "}
+                  If something in the app breaks, it can send a short technical
+                  report: what kind of error it was, where in the app it
+                  happened, and which browser and operating system were in use.
+                  It doesn&apos;t include your name, your contact details or
+                  anything you typed.
+                </>,
               ]}
             />
           </Section>
@@ -208,8 +218,20 @@ export default function PrivacyPage() {
               parties for their own purposes. The only outside parties involved
               are the Ministry of Justice (for vetting, with your consent as
               part of your application) and the essential services that make the
-              app run, such as email delivery. We would only disclose your
-              information beyond that where the law requires it.
+              app run, such as email delivery, document storage and error
+              tracking. We would only disclose your information beyond that
+              where the law requires it.
+            </P>
+            {/* What a report holds is decided in src/lib/error-reporting.ts, and
+                "not to keep it" by the PostHog project's "Discard client IP
+                data" setting. Change one, and check this still holds. */}
+            <P>
+              Error reports go to PostHog, an error tracking service that holds
+              them in the United States, so we can find and fix problems. As
+              with any online service, PostHog can see your device&apos;s
+              internet (IP) address when your browser sends a report. We&apos;ve
+              set it not to keep that address, and we don&apos;t use PostHog to
+              identify you or to follow what you do in the app.
             </P>
           </Section>
 
@@ -217,10 +239,11 @@ export default function PrivacyPage() {
             <P>
               Your information is stored on the organisation&apos;s own
               self-hosted infrastructure - not scattered across third-party
-              marketing or analytics platforms. Access is restricted to
-              authorised staff accounts, passwords are stored hashed, and
-              uploaded documents are held in private storage that isn&apos;t
-              publicly accessible.
+              marketing or analytics platforms. Uploaded documents are held in
+              private storage run by Cloudflare, which isn&apos;t publicly
+              accessible. The error reports described above are held by PostHog,
+              and they don&apos;t say who you are. Access is restricted to
+              authorised staff accounts, and passwords are stored hashed.
             </P>
           </Section>
 
