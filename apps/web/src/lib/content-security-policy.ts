@@ -32,11 +32,14 @@ export interface ContentSecurityPolicyOptions {
   nonce: string;
   /** React needs `eval` in development to rebuild server error stacks. */
   isDev: boolean;
+  /** Where the browser sends error reports, when that is switched on. */
+  errorReportingHost?: string;
 }
 
 export function buildContentSecurityPolicy({
   nonce,
   isDev,
+  errorReportingHost,
 }: ContentSecurityPolicyOptions): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -49,7 +52,11 @@ export function buildContentSecurityPolicy({
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", GOOGLE_AVATARS, ...GOOGLE_MAPS_IMAGES],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", ...GOOGLE_MAPS_API],
+    "connect-src": [
+      "'self'",
+      ...GOOGLE_MAPS_API,
+      ...(errorReportingHost ? [errorReportingHost] : []),
+    ],
     "frame-src": ["'self'"],
     "worker-src": ["'self'", "blob:"],
     "object-src": ["'none'"],

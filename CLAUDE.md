@@ -127,6 +127,7 @@ src/
 │   ├── auth.ts                       # NextAuth config (Google + Credentials, JWT, role on session)
 │   ├── db.ts                         # Lazy-init Prisma client (PrismaPg adapter, pool size via DATABASE_POOL_MAX, default 10)
 │   ├── storage.ts                    # S3-compatible storage client (Cloudflare R2) - uploads/presigned URLs
+│   ├── error-reporting.ts            # Pure rules for what an error report may say (PostHog); -server.ts and -browser.ts send them
 │   ├── utils.ts                      # `cn()` helper (clsx + tailwind-merge)
 │   ├── milestones.ts                 # Volunteer milestone definitions
 │   ├── push.ts                       # Expo push notifications — batch send via exp.host, dead-token pruning
@@ -170,7 +171,7 @@ src/
 ├── types/
 │   └── next-auth.d.ts                # Augments Session.user with `role` + `sessionVersion`
 │
-├── instrumentation.ts                # Next's boot hook - starts background-jobs once per server
+├── instrumentation.ts                # Next's boot hook - starts error reporting + background-jobs once per server
 └── proxy.ts                          # Edge proxy: public path allowlist, signed-in gate
                                        #   (which area you may use is the layouts' call)
 
@@ -370,4 +371,5 @@ Required env vars for `apps/web` (see `apps/web/.env.example`):
 - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` — address autocomplete on the application form (optional; falls back to manual entry)
 - `RESEND_API_KEY`, `EMAIL_FROM` — transactional email via Resend (optional; sending is skipped when unset)
 - `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` - Cloudflare R2 for document uploads. `S3_ENDPOINT` is the bucket-less account endpoint (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`) and `S3_REGION` is `auto`
+- `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST` - error tracking (optional; nothing is sent unless both are set, and both are inlined at build). **Errors only, and never anything about a volunteer**: `scrubErrorProperties` (`src/lib/error-reporting.ts`) rebuilds every report from an allowlist and withholds any error message that isn't a known data-free shape, because Prisma errors quote the query. Server errors are picked up from `onRequestError`, uncaught errors and any `console.error` given an `Error` - so keep logging caught errors as `console.error("Fixed label:", error)`, with no data in the label. Browser errors caught in a component need `reportBrowserError(error)`
 - `DATABASE_POOL_MAX` — optional pg pool size (default 10)
