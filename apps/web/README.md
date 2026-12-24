@@ -234,6 +234,20 @@ and application emails are skipped without them), and
 `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (address autocomplete; falls back to manual
 entry — restrict the key to the prod domain).
 
+**Error tracking (PostHog)** - off until `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`
+(`phc_…`) and `NEXT_PUBLIC_POSTHOG_HOST` (e.g. `https://eu.i.posthog.com`) are
+both set. In Coolify they must be available at **build** time as well as at
+runtime, and take a redeploy: Next.js writes them into the browser bundle.
+Before switching it on:
+
+1. Make sure the privacy page says that error reports go to PostHog.
+2. In the PostHog project's settings, turn on **Discard client IP data**. A
+   browser report arrives from the visitor's own address; the app can't hide it.
+
+Reports say what kind of error it was, where in the code, and on which route
+(ids masked). Error messages are withheld unless they are known to hold no
+data, so look up the full error in the container log by its time.
+
 **Storage (Cloudflare R2)** - uploaded policies, agreement templates and pānui
 attachments live in an R2 bucket, reached over its S3-compatible API. Set it up
 once in the Cloudflare dashboard:

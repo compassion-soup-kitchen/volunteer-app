@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportBrowserError } from "@/lib/error-reporting-browser";
+
 /**
  * Global error boundary — the last-resort fallback when the root layout itself
  * crashes. Per Next.js docs it must render its own <html>/<body>, and it cannot
@@ -15,6 +18,8 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => reportBrowserError(error), [error]);
+
   return (
     <html lang="en">
       <body>

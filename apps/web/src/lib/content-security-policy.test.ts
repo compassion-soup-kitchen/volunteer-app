@@ -51,6 +51,17 @@ describe("buildContentSecurityPolicy", () => {
     expect(prod.get("connect-src")).toContain("https://places.googleapis.com");
   });
 
+  it("lets the browser reach the error reporting host only when there is one", () => {
+    const connect = prod.get("connect-src")!;
+    const host = "https://eu.i.posthog.com";
+    const reporting = directives(
+      buildContentSecurityPolicy({ nonce: "abc123", isDev: false, errorReportingHost: host }),
+    );
+    expect(connect.join(" ")).not.toContain("posthog");
+    expect(reporting.get("connect-src")).toEqual([...connect, host]);
+    expect(reporting.get("script-src")).toEqual(prod.get("script-src"));
+  });
+
   it("never uses a bare wildcard source", () => {
     for (const sources of prod.values()) expect(sources).not.toContain("*");
   });

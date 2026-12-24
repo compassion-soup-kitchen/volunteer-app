@@ -4,6 +4,7 @@ import { useEffect, useTransition } from "react";
 import Link from "next/link";
 import { RiArrowLeftLine, RiLoader4Line, RiRefreshLine } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
+import { reportBrowserError } from "@/lib/error-reporting-browser";
 import { Eyebrow } from "./eyebrow";
 
 interface RouteErrorProps {
@@ -27,6 +28,7 @@ export function RouteError({ error, retry, description, home }: RouteErrorProps)
   useEffect(() => {
     // Logged for observability - the person only ever sees the friendly copy.
     console.error(error);
+    reportBrowserError(error);
   }, [error]);
 
   return (

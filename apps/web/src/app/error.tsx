@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Eyebrow } from "@/components/brand/eyebrow";
 import { Kowhaiwhai } from "@/components/brand/kowhaiwhai";
 import { Wordmark } from "@/components/brand/wordmark";
+import { reportBrowserError } from "@/lib/error-reporting-browser";
 import { RiArrowLeftLine, RiRefreshLine } from "@remixicon/react";
 
 /**
@@ -22,6 +23,7 @@ export default function Error({
   useEffect(() => {
     // Log for observability — the person only ever sees the friendly copy.
     console.error(error);
+    reportBrowserError(error);
   }, [error]);
 
   return (
