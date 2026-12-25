@@ -13,6 +13,9 @@ overrides:
   # Security floor for a transitive dep the Coolify scanner flags in the
   # runtime image: js-yaml 4.x quadratic CPU on merge keys, fixed in 4.3.2.
   js-yaml@^4: ^4.3.2
+  # Same idea for svgo 3.x (mobile only, via react-native-svg-transformer):
+  # removeScripts bypasses, fixed in 3.3.5.
+  svgo@^3: ^3.3.5
 
 allowBuilds:
   '@prisma/client': true

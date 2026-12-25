@@ -1,0 +1,6 @@
+# Keep the Expo app out of the web image. Without this, `COPY . .` adds
+# apps/mobile/package.json after the first install, so the next `pnpm run`
+# sees a new workspace project and installs all of mobile's dependencies.
+# The Dockerfile then copies them into the runtime image, where the Coolify
+# scanner flags them although the web app never uses them.
+apps/mobile
