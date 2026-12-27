@@ -5,13 +5,26 @@ import sitemap from "./sitemap";
 afterEach(() => vi.unstubAllEnvs());
 
 describe("robots", () => {
-  it("allows only the public pages and points at the sitemap on the runtime origin", () => {
+  it("allows only the public pages and their files, and points at the sitemap on the runtime origin", () => {
     vi.stubEnv("NEXTAUTH_URL", "https://compassion.example.nz/");
     const result = robots();
 
     expect(result.rules).toEqual({
       userAgent: "*",
-      allow: ["/$", "/register", "/login", "/privacy", "/support", "/copyright"],
+      allow: [
+        "/$",
+        "/register",
+        "/login",
+        "/privacy",
+        "/support",
+        "/copyright",
+        "/_next/static/",
+        "/_next/image",
+        "/app/",
+        "/brand/",
+        "/favicon-",
+        "/apple-touch-icon.png",
+      ],
       disallow: "/",
     });
     expect(result.sitemap).toBe("https://compassion.example.nz/sitemap.xml");

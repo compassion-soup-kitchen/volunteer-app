@@ -12,3 +12,18 @@ export const PUBLIC_PAGES = [
   "/support",
   "/copyright",
 ] as const;
+
+/**
+ * The files those pages load: styles, scripts, images and the site icon.
+ * Google needs them to draw a page and to show its icon in results, so
+ * robots.txt allows them too. They are already public (see the matcher in
+ * src/proxy.ts), and none of these prefixes is also a page.
+ */
+export const PUBLIC_ASSETS = [
+  "/_next/static/",
+  "/_next/image",
+  "/app/",
+  "/brand/",
+  "/favicon-",
+  "/apple-touch-icon.png",
+] as const;
