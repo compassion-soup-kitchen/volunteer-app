@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.18.1](https://github.com/compassion-soup-kitchen/volunteer-app/compare/v1.18.0...v1.18.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **web:** let search engines load the public pages' styles, images and icon ([c6519e1](https://github.com/compassion-soup-kitchen/volunteer-app/commit/c6519e16fbc1b24227983e2963390fbf53c3bb1a))
+* **web:** let search engines load the public pages' styles, images and icon ([a6a719c](https://github.com/compassion-soup-kitchen/volunteer-app/commit/a6a719c2f6cd700593a35c4c3d4cab4322cd4c10))
+
 ## [1.18.0](https://github.com/compassion-soup-kitchen/volunteer-app/compare/v1.17.1...v1.18.0) (2026-12-24)
 
 
