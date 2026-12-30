@@ -15,6 +15,9 @@ RUN pnpm --filter web run build
 
 FROM node:22-alpine
 WORKDIR /app
+# The container only runs `node`. The base image also ships npm,
+# whose bundled packages our lockfile can't update, so leave it out.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 ENV NODE_ENV=production
 # Next standalone's server.js binds to $HOSTNAME if set; Docker sets it to the
 # container ID by default, which `localhost` can't reach — pin to 0.0.0.0 so
